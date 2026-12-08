@@ -211,6 +211,15 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 .dl em{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;color:var(--mut)}
 .dl:hover{border-color:var(--roxo)}
 .btn.alt{background:none;color:var(--lk);border:2px solid currentColor}
+.pband{margin:34px 0 6px;border-radius:20px;padding:22px 22px 20px;background:linear-gradient(120deg,var(--pc),color-mix(in srgb,var(--pc) 70%,#000));color:var(--pt);display:grid;gap:2px;box-shadow:0 10px 30px color-mix(in srgb,var(--pc) 35%,transparent);position:relative;overflow:hidden;scroll-margin-top:150px}
+.pband::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12)}
+.pband span{font:800 12px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.pband h2{font-size:clamp(28px,4.4vw,40px);line-height:1.05;font-weight:900}
+.pband small{font-size:15px;font-weight:700;opacity:.9}
+#out>.pband:first-child{margin-top:12px}
+.shelf{border-top-color:var(--pc,var(--line))!important}
+.shelf .pg{background:var(--pc,var(--roxo))!important}
+.jump a{border-left:4px solid var(--pc,var(--line))!important}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 .note{color:var(--mut);font-size:14px;padding-block:8px 40px;border-top:1px solid var(--line);margin-top:10px}
 </style>
@@ -611,9 +620,14 @@ function render(){
   const by=new Map();rows.forEach(r=>{if(!by.has(r.tab))by.set(r.tab,[]);by.get(r.tab).push(r)});
   const list=BOOKS.filter(b=>by.has(b.tab));
   $('count').textContent=rows.length?`${rows.length} materia${rows.length>1?'is':'l'} em ${list.length} livro${list.length>1?'s':''}`:'';
-  $('jump').innerHTML=list.map(b=>`<a href="#l-${slug(b.tab)}">${esc(b.tab)}</a>`).join('');
-  $('out').innerHTML=rows.length?list.map(b=>{const rs=by.get(b.tab);
-    return `<section class="shelf" id="l-${slug(b.tab)}"><h2>${esc(b.b)} <em class="pg">${esc(b.p)}</em><span>${rs.length} materia${rs.length>1?'is':'l'}</span></h2><div class="grid">${rs.map(card).join('')}</div></section>`}).join('')
+  const PC={'Yteen':['#5C358C','#fff'],'Green House':['#7E9A12','#fff'],'Magic Links':['#1E9DBB','#fff'],'Discover The New':['#D6407A','#fff'],'Move Your Life':['#E07A1F','#fff'],'Enjoy The Journey':['#0E7A8A','#fff'],'Transform Your Future':['#3B2160','#fff'],'Especiais':['#B8860B','#fff']};
+  const pc=p=>PC[p]||['#5C358C','#fff'];
+  $('jump').innerHTML=list.map(b=>`<a href="#l-${slug(b.tab)}" style="--pc:${pc(b.p)[0]}">${esc(b.tab)}</a>`).join('');
+  let prev='';
+  $('out').innerHTML=rows.length?list.map(b=>{const rs=by.get(b.tab),[c,t]=pc(b.p);let band='';
+    if(b.p!==prev){prev=b.p;const bk=list.filter(x=>x.p===b.p),nm=bk.reduce((a,x)=>a+by.get(x.tab).length,0);
+      band=`<div class="pband" id="p-${slug(b.p)}" style="--pc:${c};--pt:${t}"><span>Programa</span><h2>${esc(b.p)}</h2><small>${bk.length} livro${bk.length>1?'s':''} · ${nm} materia${nm>1?'is':'l'}</small></div>`}
+    return band+`<section class="shelf" id="l-${slug(b.tab)}" style="--pc:${c}"><h2>${esc(b.b)} <em class="pg">${esc(b.p)}</em><span>${rs.length} materia${rs.length>1?'is':'l'}</span></h2><div class="grid">${rs.map(card).join('')}</div></section>`}).join('')
     :'<p class="empty">Nenhum material encontrado. Tente outra palavra ou limpe os filtros.</p>';
 }
 function fillBooks(){
