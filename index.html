@@ -80,6 +80,41 @@ body.in #gate{display:none}
 .who button{border:1.5px solid var(--line);background:none;color:#5C358C;font-weight:800;border-radius:999px;padding:4px 12px;min-height:34px;cursor:pointer;font-size:14px}
 </style>
 <div class="tmr" id="tmr" role="timer" aria-live="off" title="Tempo restante da sessão" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 2M9.5 2.5h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span id="tmrT">10:00</span></div>
+
+<style>
+.wel{position:fixed;inset:0;z-index:35;background:rgba(20,10,30,.55);display:none;align-items:center;justify-content:center;padding:18px}
+.wel.on{display:flex;animation:welIn .25s ease}
+@keyframes welIn{from{opacity:0}}
+.welb{position:relative;background:var(--bg);color:var(--ink);width:min(460px,100%);max-height:90dvh;overflow:auto;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.35);animation:welUp .3s ease}
+@keyframes welUp{from{translate:0 16px;opacity:0}}
+.welh{background:linear-gradient(120deg,#5C358C,#3B2160);color:#fff;padding:26px 24px 22px;border-bottom:6px solid;border-image:linear-gradient(90deg,#5C358C 0 50%,#28BAD9 50% 75%,#BDD142 75%) 1}
+.welh small{font:800 12px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.welh h2{font-size:30px;line-height:1.1;font-weight:900;margin-top:4px;padding-right:40px}
+.welx{position:absolute;top:14px;right:14px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.welx:hover{background:rgba(255,255,255,.32)}
+.weli{padding:20px 24px 24px;display:grid;gap:14px}
+.weli p{margin:0;font-size:16px}
+.weli ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.weli li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}
+.weli li i{font-style:normal;font-size:20px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c)}
+.weli li b{display:block;font-family:Nunito,sans-serif;font-size:16px}
+.weli li span{color:var(--mut);font-size:14px}
+.welq{background:var(--soft);border-left:4px solid #BDD142;border-radius:10px;padding:10px 12px;font-weight:600}
+.welgo{min-height:50px;border:0;border-radius:14px;background:#5C358C;color:#fff;font:800 17px Nunito,sans-serif;cursor:pointer}
+</style>
+<div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT"><div class="welb">
+  <div class="welh"><small>Bem-vindo(a) ao Hub</small><h2 id="welT">Olá!</h2><button type="button" class="welx" id="welX" aria-label="Fechar">×</button></div>
+  <div class="weli">
+    <p>Que bom ter você aqui. Este é o espaço da equipe do Yázigi João Pessoa Praia, com tudo em um só lugar:</p>
+    <ul>
+      <li style="--c:rgba(92,53,140,.14)"><i aria-hidden="true">📚</i><div><b>Aulas semi-prontas</b><span>Slides, planos e materiais para baixar e adaptar à sua turma.</span></div></li>
+      <li style="--c:rgba(40,186,217,.18)"><i aria-hidden="true">🎬</i><div><b>Temas culturais</b><span>Filmes, séries, livros e jogos sugeridos para cada unidade.</span></div></li>
+      <li style="--c:rgba(189,209,66,.3)"><i aria-hidden="true">💡</i><div><b>Boas práticas</b><span>Textos e reflexões para fortalecer a sua prática em sala.</span></div></li>
+    </ul>
+    <p class="welq">Os materiais apoiam a sua aula, mas é o seu planejamento que faz a diferença. Bom trabalho!</p>
+    <button type="button" class="welgo" id="welGo">Começar</button>
+  </div>
+</div></div>
 <style>
 .inst{display:none;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:2px solid var(--roxo);background:none;color:var(--lk);font:800 16px Nunito,sans-serif;cursor:pointer;width:100%}
 .inst.on{display:inline-flex}
@@ -1126,9 +1161,16 @@ $('gForm').addEventListener('submit',async e=>{
     const B=await openBundle(u8(w.k));
     const nt=NT.includes(uid),exp=nt?0:Date.now()+TTL,ss=nt?{k:w.k,n:w.n,e:exp,nt,uid,em}:{k:w.k,n:w.n,e:exp};try{localStorage.setItem('hubSess',JSON.stringify(ss))}catch(_){}
     $('gP').value='';start(B,w.n,exp,{nt,uid,em,k:w.k});
+    welOpen(w.n);
   }catch(x){err(x&&x.message==='x'||x&&x.name==='OperationError'?'E-mail ou senha incorretos. Confira e tente de novo.':'Não foi possível entrar agora. Verifique a internet e tente de novo.')}
   finally{$('gGo').disabled=false;$('gGo').textContent='Entrar'}
 });
+
+const welOpen=n=>{const w=$('wel');$('welT').textContent='Olá, '+String(n||'').split(' ')[0]+'!';w.classList.add('on');$('welX').focus()};
+const welClose=()=>$('wel').classList.remove('on');
+$('welX').addEventListener('click',welClose);$('welGo').addEventListener('click',welClose);
+$('wel').addEventListener('click',e=>{if(e.target.id==='wel')welClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('wel').classList.contains('on'))welClose()});
 $('logout').addEventListener('click',()=>{clearS();location.replace(location.pathname)});
 (async()=>{let s=null;try{s=JSON.parse(sessionStorage.getItem('hubSess')||localStorage.getItem('hubSess')||'null')}catch(_){}
   if(s&&(s.nt||(s.e&&s.e>Date.now()))){try{const B=await openBundle(u8(s.k));start(B,s.n,s.nt?0:s.e,s.nt?{nt:true,uid:s.uid,em:s.em,k:s.k}:{});return}catch(_){}}
