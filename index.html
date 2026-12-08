@@ -454,6 +454,18 @@ main.wrap{padding-bottom:84px}
 .fsf input,.fsf select,.fsf textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
 .fsf textarea{min-height:110px;resize:vertical}
 .fsf .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fsf .wh{border:1.5px solid #dcd6e8;border-radius:14px;padding:12px;display:grid;gap:10px}
+.fsf .wl{font-weight:700;font-size:15px}.fsf .wl small{display:block;font-weight:400;color:#6b6480;font-size:.85em;margin-top:2px}
+.fsf .wu>span{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.fsf .wh .row2{align-items:start}
+.fsf .uch{display:flex;flex-wrap:wrap;gap:6px}
+.fsf .uch button{min-width:44px;height:40px;border-radius:10px;border:1.5px solid #c9c1da;background:#fff;font:inherit;font-weight:700;color:#3d3456;cursor:pointer}
+.fsf .uch button[aria-pressed="true"]{background:var(--fc,#5C358C);border-color:var(--fc,#5C358C);color:var(--ft,#fff)}
+.fsf .wsel{border-top:1px dashed #dcd6e8;padding-top:10px;display:flex;flex-wrap:wrap;gap:6px;min-height:30px;align-items:center}
+.fsf .wsel em{color:#8a83a0;font-size:.9em}
+.fsf .wsel button{border:1.5px solid #5C358C;color:#5C358C;background:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-weight:700;font-size:.9em;cursor:pointer}
+.fsf .wsel button b{margin-left:3px}
+
 .fsf .bad{border-color:#D6407A;box-shadow:0 0 0 3px rgba(214,64,122,.18)}
 .fsf .hint{font-size:14px;color:var(--mut);background:var(--soft);border-radius:10px;padding:10px 12px}
 .fsa{display:flex;gap:10px;flex-wrap:wrap;padding:12px 20px 20px;border-top:1px solid var(--line)}
@@ -1030,14 +1042,28 @@ const F={
    <p class="hint">📎 Vai enviar arquivos? O seu e-mail abre com tudo preenchido: é só anexar os arquivos antes de tocar em Enviar.</p>`},
   body:v=>`Nome: ${v.nome}\nLivro: ${v.livro||'-'}\nUnidade e aula: ${v.unidade||'-'}\nTipo: ${v.tipo||'-'}\nLink: ${v.link||'(arquivos em anexo)'}\n\nMensagem:\n${v.msg||'-'}`},
  temas:{fab:'Mande aqui sua sugestão',c:'#28BAD9',t:'#0B3440',title:'Sugira um tema cultural',sub:'Um filme, série, livro, HQ ou jogo que funcione bem com uma unidade? Conte para a gente.',
-  subj:v=>`[Temas culturais] Sugestão: ${v.obra} (${v.prog} ${v.est||''} ${v.unit?'Unit '+v.unit:''}) – ${v.nome}`,
+  subj:v=>`[Temas culturais] Sugestão: ${v.obra}${v.onde?' ('+(v.onde.split('; ').length>2?v.onde.split('; ').slice(0,2).join(', ')+' e mais '+(v.onde.split('; ').length-2):v.onde.replace('; ',', '))+')':''} – ${v.nome}`,
   fields:()=>`<label>Seu nome<input name="nome" required autocomplete="name"></label>
    <label>Obra sugerida<input name="obra" required placeholder="Ex.: Divertida Mente 2"></label>
-   <div class="row2"><label>Formato<select name="fmt">${opt(['Filme','Série','Livro','HQ','Jogo','Outro'])}</select></label>
-   <label>Programa<select name="prog">${opt(['Yteen','Magic Links','Outro'])}</select></label></div>
-   <div class="row2"><label>Estágio<input name="est" inputmode="numeric" placeholder="Ex.: 3"></label><label>Unit<input name="unit" inputmode="numeric" placeholder="Ex.: 4"></label></div>
+   <label>Formato<select name="fmt">${opt(['Filme','Série','Livro','HQ','Jogo','Outro'])}</select></label>
+   <div class="wh"><span class="wl">Onde usar <small>Escolha o programa e o estágio e toque nas units. Dá para marcar várias, de programas e estágios diferentes.</small></span>
+   <div class="row2"><label>Programa<select data-w="prog">${opt(['Yteen','Magic Links'])}</select></label><label>Estágio<select data-w="est"></select></label></div>
+   <div class="wu"><span>Units</span><div class="uch" data-w="units"></div></div>
+   <div class="wsel" data-w="sel"><em>Nenhuma unidade marcada ainda.</em></div><input type="hidden" name="onde"></div>
    <label>Como usar na aula<textarea name="uso" required placeholder="Qual cena ou trecho, e que linguagem ela ajuda a praticar?"></textarea></label>`,
-  body:v=>`Nome: ${v.nome}\nObra: ${v.obra}\nFormato: ${v.fmt}\nPrograma: ${v.prog} ${v.est?'– Estágio '+v.est:''} ${v.unit?'– Unit '+v.unit:''}\n\nComo usar na aula:\n${v.uso}`},
+  init:f=>{const q=k=>f.querySelector(`[data-w="${k}"]`),H=f.onde,ST={'Yteen':8,'Magic Links':4},AB={'Yteen':'Yteen','Magic Links':'ML'};let sel=[];
+   const lab=u=>`${AB[q('prog').value]} ${q('est').value} · U${u}`;
+   const stages=()=>{q('est').innerHTML=Array.from({length:ST[q('prog').value]},(_,i)=>`<option>${i+1}</option>`).join('');units()};
+   const units=()=>{q('units').innerHTML=[1,2,3,4,5,6].map(u=>`<button type="button" data-u="${u}" aria-pressed="${sel.includes(lab(u))}">U${u}</button>`).join('')};
+   const list=()=>{q('sel').innerHTML=sel.length?sel.map(x=>`<button type="button" data-rm="${esc(x)}" aria-label="Remover ${esc(x)}">${esc(x)} <b aria-hidden="true">×</b></button>`).join(''):'<em>Nenhuma unidade marcada ainda.</em>';
+     H.value=sel.join('; ');H.dispatchEvent(new Event('input',{bubbles:true}));units()};
+   const ord=x=>{const m=x.match(/^(\S+) (\d+) · U(\d+)$/);return (m[1]==='ML'?1e3:0)+ +m[2]*10+ +m[3]};
+   q('prog').addEventListener('change',stages);q('est').addEventListener('change',units);
+   f.addEventListener('click',e=>{const u=e.target.closest('[data-u]'),r=e.target.closest('[data-rm]');
+     if(u){const l=lab(u.dataset.u);sel=sel.includes(l)?sel.filter(x=>x!==l):[...sel,l].sort((a,b)=>ord(a)-ord(b));list()}
+     if(r){sel=sel.filter(x=>x!==r.dataset.rm);list()}});
+   stages()},
+  body:v=>`Nome: ${v.nome}\nObra: ${v.obra}\nFormato: ${v.fmt}\nOnde usar: ${v.onde?v.onde.split('; ').join(', '):'-'}\n\nComo usar na aula:\n${v.uso}`},
  boas:{fab:'Mande aqui sua reflexão',c:'#BDD142',t:'#2E3A00',title:'Compartilhe sua reflexão',sub:'O que você testou em sala? O que funcionou, o que mudou? Sua reflexão pode inspirar a equipe.',
   subj:v=>`[Boas práticas] Reflexão${v.texto&&v.texto!=='Reflexão livre'?' sobre "'+v.texto+'"':''} – ${v.nome}`,
   fields:()=>{const ts=[...document.querySelectorAll('#b-out .bp h3')].map(e=>e.textContent);
@@ -1057,7 +1083,7 @@ function refresh(){const f=F[cur],v=vals(),s=f.subj(v).replace(/\s+/g,' ').trim(
   $('fsGo').href=`mailto:${TO}?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`;
   $('fsGm').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${TO}&su=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`}
 function valid(){let ok=true;$('fsF').querySelectorAll('[required]').forEach(el=>{const b=!el.value.trim();el.classList.toggle('bad',b);if(b&&ok){ok=false;el.focus()}});$('fsE').hidden=ok;return ok}
-function open(){paint();const f=F[cur];$('fsT').textContent=f.title;$('fsS').textContent=f.sub;$('fsF').innerHTML=f.fields();
+function open(){paint();const f=F[cur];$('fsT').textContent=f.title;$('fsS').textContent=f.sub;$('fsF').innerHTML=f.fields();if(f.init)f.init($('fsF'));
   try{const n=localStorage.getItem('hubNome');if(n)$('fsF').nome.value=n}catch(e){}
   $('fsE').hidden=true;refresh();back=document.activeElement;$('fs').classList.add('on');const first=[...$('fsF').querySelectorAll('input,textarea')].find(e=>!e.value);(first||$('fsF').querySelector('input')).focus()}
 function close(){$('fs').classList.remove('on');if(back)back.focus()}
