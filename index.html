@@ -179,7 +179,6 @@ html{scroll-padding-top:150px}
   <button class="tab" role="tab" id="tab-aulas" aria-controls="pane-aulas" aria-selected="true" style="--c:var(--roxo)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14-3-.8z" fill="currentColor"/></svg><span>Aulas semi-prontas<small>Slides, planos e materiais para baixar</small></span></button>
   <button class="tab" role="tab" id="tab-temas" aria-controls="pane-temas" aria-selected="false" style="--c:#28BAD9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg><span>Temas culturais<small>Filmes, séries, livros e jogos por unidade</small></span></button>
   <button class="tab" role="tab" id="tab-boas" aria-controls="pane-boas" aria-selected="false" style="--c:#8FA21E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 18h5v1.5a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor"/></svg><span>Boas práticas<small>Textos e reflexões para a sua prática</small></span></button>
-  <button class="tab" role="tab" id="tab-cfg" data-adm aria-controls="pane-cfg" aria-selected="false" style="--c:#3B2160"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8 3.5-.1-1.3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.2-1.3L15 2.8h-4l-.4 2.5a8 8 0 0 0-2.2 1.3L6 5.7 4 9.1l2 1.6L6 12l.1 1.3-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.2 1.3l.4 2.5h4l.4-2.5a8 8 0 0 0 2.2-1.3l2.4.9 2-3.4-2-1.6.1-1.3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Configurações<small>Usuários, avisos e pedidos</small></span></button>
 </div></nav>
 
 
@@ -571,96 +570,7 @@ main.wrap{padding-bottom:84px}
     <div class="fsa"><a class="send" id="fsGo" href="#">Enviar pelo e-mail</a><a class="gm" id="fsGm" href="#" target="_blank" rel="noopener">Abrir no Gmail</a><p class="err" id="fsE" hidden>Preencha os campos marcados.</p></div>
   </div>
 </div>
-<div id="pane-cfg" role="tabpanel" aria-labelledby="tab-cfg" hidden>
-<style>
-#pane-cfg .hero{background:linear-gradient(120deg,#3B2160,#5C358C);color:#fff;padding-block:clamp(22px,3.5vw,40px)}
-#pane-cfg .hero p{margin:.4em 0 0;opacity:.92;max-width:66ch}
-.cf-wrap{display:grid;gap:18px;padding-block:20px 120px}
-.cf-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
-.cf-card h2{font-size:22px;display:flex;align-items:center;gap:10px}
-.cf-card>p{margin:0;color:var(--mut)}
-.cf-sync{border:2px solid var(--verde);background:light-dark(#f6fadf,#262a12)}
-.cf-sync b.n{font:900 28px Nunito,sans-serif;color:var(--lk)}
-.cf-cmd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:10px 12px;font-weight:700}
-.cf-cmd code{font:700 16px "Nunito Sans",sans-serif;flex:1}
-.cf-btn{min-height:46px;border:0;border-radius:12px;padding:0 18px;background:var(--roxo);color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer}
-.cf-btn.alt{background:none;border:2px solid var(--line);color:var(--ink)}
-.cf-btn.del{background:none;border:2px solid #D6407A;color:#B4235E;min-height:38px;padding:0 12px;font-size:14px}
-.cf-btn:disabled{opacity:.6;cursor:wait}
-.cf-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:end}
-.cf-form label{display:grid;gap:5px;font-weight:700;font-size:15px}
-.cf-form input,.cf-form select,.cf-form textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
-.cf-form textarea{min-height:100px;resize:vertical}
-.cf-form .full{grid-column:1/-1}
-.cf-form label.cf-chk{display:flex;align-items:center;gap:10px;font-weight:600;min-height:46px}
-.cf-chk input{width:20px!important;height:20px;min-height:0!important;accent-color:var(--roxo)}
-.cf-msg{margin:0;font-weight:700;border-radius:10px;padding:10px 12px}
-.cf-msg.ok{background:light-dark(#eef7d2,#26300f);color:light-dark(#3d4c00,#d5e77a)}
-.cf-msg.err{background:rgba(214,64,122,.12);color:#B4235E}
-.cf-list{display:grid;gap:8px}
-.cf-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
-.cf-row .who2{flex:1 1 200px;display:grid}
-.cf-row .who2 b{font-size:16px}.cf-row .who2 small{color:var(--mut);word-break:break-word}
-.chip2{font:800 12px Nunito,sans-serif;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.chip2.on{background:light-dark(#e7f4c0,#2d3612);color:light-dark(#3d4c00,#d5e77a)}
-.chip2.wait{background:light-dark(#fff1c9,#3a2f12);color:light-dark(#7A5A00,#F1D27A)}
-.chip2.rm{background:rgba(214,64,122,.14);color:#B4235E}
-.chip2.adm{background:rgba(92,53,140,.14);color:var(--lk)}
-.cf-empty{color:var(--mut);margin:0}
-body.cfgon .fab{display:none!important}
-</style>
-<section class="hero"><div class="wrap">
-  <h2 class="h1">Configurações</h2>
-  <p>Só você vê esta aba. O que você salvar aqui fica guardado e eu aplico no Hub quando você me pedir no chat do Claude.</p>
-</div></section>
-<main class="wrap"><div class="cf-wrap">
-  <div class="cf-card cf-sync"><h2>🔄 Alterações para aplicar</h2>
-    <p id="cfSyncT">Carregando…</p>
-    <div class="cf-cmd"><code id="cfCmd">Claude, aplique as configurações do Hub</code><button type="button" class="cf-btn alt" id="cfCopy">Copiar</button></div>
-  </div>
-  <div class="cf-card"><h2>👥 Usuários</h2>
-    <p>Cadastre quem pode entrar no Hub. A senha não fica guardada em lugar nenhum: ela só serve para gerar a chave de acesso da pessoa.</p>
-    <form class="cf-form" id="cfUser" novalidate autocomplete="off">
-      <label>Nome<input name="nome" required placeholder="Ex.: Ana Souza"></label>
-      <label>E-mail<input name="email" type="email" inputmode="email" required placeholder="nome@email.com"></label>
-      <label>Senha<input name="senha" type="text" required minlength="4" placeholder="Mínimo de 4 caracteres" autocomplete="new-password"></label>
-      <label class="cf-chk"><input type="checkbox" name="nolimit"> Sem limite de tempo de sessão</label>
-      <div class="full"><button class="cf-btn" type="submit" id="cfAdd">Adicionar usuário</button></div>
-    </form>
-    <p class="cf-msg" id="cfUserMsg" hidden></p>
-    <div class="cf-list" id="cfUsers"><p class="cf-empty">Carregando…</p></div>
-  </div>
-  <div class="cf-card"><h2>📣 Avisos para os professores</h2>
-    <p>O aviso aparece no sino de notificações de todos depois que eu aplicar.</p>
-    <form class="cf-form" id="cfNews" novalidate>
-      <label class="full">Título<input name="t" required maxlength="80" placeholder="Ex.: Reunião pedagógica na sexta"></label>
-      <label class="full">Mensagem<textarea name="x" required maxlength="400" placeholder="Escreva o aviso em uma ou duas frases."></textarea></label>
-      <label>Levar para<select name="tab"><option value="">Nenhuma aba</option><option value="aulas">Aulas semi-prontas</option><option value="temas">Temas culturais</option><option value="boas">Boas práticas</option></select></label>
-      <div><button class="cf-btn" type="submit">Salvar aviso</button></div>
-    </form>
-    <p class="cf-msg" id="cfNewsMsg" hidden></p>
-    <div class="cf-list" id="cfNewsL"></div>
-  </div>
-  <div class="cf-card"><h2>✍️ Pedidos ao Claude</h2>
-    <p>Anote aqui qualquer mudança que quiser no Hub: novos materiais, ajustes ou correções. Eu leio e faço tudo junto quando você pedir para aplicar.</p>
-    <form class="cf-form" id="cfReq" novalidate>
-      <label class="full">Pedido<textarea name="text" required maxlength="1500" placeholder="Ex.: adicionar os slides do Yteen 4, Unit 1, que estão nesta pasta: …"></textarea></label>
-      <div><button class="cf-btn" type="submit">Salvar pedido</button></div>
-    </form>
-    <p class="cf-msg" id="cfReqMsg" hidden></p>
-    <div class="cf-list" id="cfReqL"></div>
-  </div>
-  <div class="cf-card"><h2>🪙 Créditos</h2>
-    <p>Cada professor começa com 10 créditos e gasta 1 por download ou link do Canva. Ganha 15 ao ler um texto de Boas práticas (uma vez por semana por texto) e 5 por envio aprovado aqui. Os créditos ficam guardados no aparelho de cada professor.</p>
-    <form class="cf-form" id="cfCred" novalidate>
-      <label>Professor<select name="uid" required><option value="">Escolha…</option></select></label>
-      <label>Envio aprovado<select name="why"><option>Material enviado</option><option>Reflexão enviada</option><option>Sugestão de tema</option></select></label>
-      <div><button class="cf-btn" type="submit">Conceder 5 créditos</button></div>
-    </form>
-    <p class="cf-msg" id="cfCredMsg" hidden></p>
-    <div class="cf-list" id="cfCredL"></div>
-  </div>
-</div></main>
+</main>
 </div>
 <style>
 .scrim{position:fixed;inset:0;background:rgba(20,10,30,.5);display:none;z-index:9}
@@ -1158,94 +1068,6 @@ window.addEventListener('temas-ready',upd);setTimeout(upd,800);
 </script>
 <script type="text/x-app">
 {
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const te=new TextEncoder();const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const msg=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='cf-msg '+(ok?'ok':'err');m.hidden=!t};
-const fdate=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR')}catch(_){return ''}};
-let db=null,U=[],NW=[],RQ=[],started=false,selfDone=false,DONE={newsDone:[],reqDone:[]};
-fetch('cfgdone.json').then(r=>r.json()).then(d=>{DONE=d;renderNews();renderReq()}).catch(()=>{});
-const pendN=n=>n.status==='pending'&&!DONE.newsDone.includes(n.key),pendR=r=>r.status==='pending'&&!DONE.reqDone.includes(r.key);
-const ME=()=>window.__hubMe||{};const IDS=()=>window.__hubIds||[];
-function sync(){
-  const ids=IDS();
-  const addP=U.filter(u=>u.status!=='remove'&&!ids.includes(u.id)).length,rmP=U.filter(u=>u.status==='remove'&&ids.includes(u.id)).length;
-  const nP=NW.filter(pendN).length,rP=RQ.filter(pendR).length,cP=(typeof CR!=='undefined'?CR:[]).filter(c=>!(DONE.credDone||[]).includes(c.key)).length,tot=addP+rmP+nP+rP+cP;
-  const parts=[];if(addP)parts.push(`${addP} usuário${addP>1?'s':''} para ativar`);if(rmP)parts.push(`${rmP} para remover`);if(nP)parts.push(`${nP} aviso${nP>1?'s':''}`);if(rP)parts.push(`${rP} pedido${rP>1?'s':''}`);if(cP)parts.push(`${cP} concess${cP>1?'ões':'ão'} de créditos`);
-  $('cfSyncT').innerHTML=tot?`<b class="n">${tot}</b> pendente${tot>1?'s':''}: ${esc(parts.join(' · '))}. Copie a frase abaixo e me mande no chat do Claude.`:'Tudo aplicado. Quando você salvar algo aqui, é só me mandar a frase abaixo no chat do Claude.';
-}
-function renderUsers(){
-  const ids=IDS(),known=new Set(U.map(u=>u.id));
-  const rows=U.filter(u=>!(u.status==='remove'&&!ids.includes(u.id))).sort((a,b)=>(b.admin?1:0)-(a.admin?1:0)||String(a.name).localeCompare(String(b.name),'pt')).map(u=>{
-    const inV=ids.includes(u.id),st=u.status==='remove'?['rm','Remoção pendente']:inV?['on','Ativo']:['wait','Aguardando ativação'];
-    const me=u.id===ME().id;
-    return `<div class="cf-row"><div class="who2"><b>${esc(u.name)}${me?' (você)':''}</b><small>${esc(u.email)}</small></div>${u.nolimit?'<span class="chip2 adm">Sem limite de tempo</span>':''}<span class="chip2 ${st[0]}">${st[1]}</span>${me||u.status==='remove'?'':`<button type="button" class="cf-btn del" data-rm="${esc(u.id)}">Excluir</button>`}</div>`});
-  ids.filter(i=>!known.has(i)).forEach(()=>rows.push(`<div class="cf-row"><div class="who2"><b>Usuário cadastrado antes desta aba</b><small>e-mail não registrado aqui</small></div><span class="chip2 on">Ativo</span></div>`));
-  $('cfUsers').innerHTML=rows.length?rows.join(''):'<p class="cf-empty">Nenhum usuário ainda.</p>';sync();
-}
-function renderNews(){$('cfNewsL').innerHTML=NW.filter(pendN).map(n=>`<div class="cf-row"><div class="who2"><b>${esc(n.t)}</b><small>${esc(n.x)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-nd="${esc(n.key)}">Excluir</button></div>`).join('');sync()}
-function renderReq(){$('cfReqL').innerHTML=RQ.filter(pendR).map(r=>`<div class="cf-row"><div class="who2"><b>${esc(fdate(r.at))}</b><small>${esc(r.text)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-rd="${esc(r.key)}">Excluir</button></div>`).join('');sync()}
-async function selfRegister(snap){
-  if(selfDone||snap.metadata.fromCache)return;selfDone=true;const me=ME();if(!me.id||U.some(u=>u.id===me.id))return;
-  try{await db.collection('hubusers').doc(me.id).set({id:me.id,name:me.name||'Coordenação',email:me.email||'',nolimit:true,admin:true,status:'active',at:new Date().toISOString()})}catch(_){}
-}
-window.loadCfg=async()=>{
-  if(started)return;started=true;
-  try{db=window.claude&&await window.claude.use('db')}catch(_){db=null}
-  if(!db){const L='https://claude.ai/artifact/NQvr9T8HwPBLsFXCgd8csi';$('cfSyncT').innerHTML='As configurações só podem ser salvas pela versão do Hub dentro do Claude, entrando com a sua conta do Claude. <a class="cf-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px" href="'+L+'" target="_blank" rel="noopener">Abrir Configurações no Claude ↗</a>';$('cfUsers').innerHTML='<p class="cf-empty">Abra pelo Claude para ver e cadastrar usuários.</p>';document.querySelectorAll('#pane-cfg form button').forEach(b=>b.disabled=true);return}
-  const tm=setTimeout(()=>{$('cfUsers').innerHTML='<p class="cf-empty">Demorou para carregar. Verifique a internet.</p>'},10000);
-  db.collection('hubusers').onSnapshot(s=>{clearTimeout(tm);U=s.docs.map(d=>d.data());renderUsers();if(typeof renderCred==='function')renderCred();selfRegister(s)},()=>{clearTimeout(tm);$('cfUsers').innerHTML='<p class="cf-empty">Não foi possível ler os usuários.</p>'});
-  db.collection('hubnews').onSnapshot(s=>{NW=s.docs.map(d=>({...d.data(),key:d.id}));renderNews()},()=>{});
-  db.collection('hubreq').onSnapshot(s=>{RQ=s.docs.map(d=>({...d.data(),key:d.id}));renderReq()},()=>{});
-  db.collection('hubcred').onSnapshot(s=>{CR=s.docs.map(d=>({...d.data(),key:d.id}));renderCred()},()=>{});
-};
-$('cfUser').addEventListener('submit',async e=>{
-  e.preventDefault();msg('cfUserMsg','');if(!db)return msg('cfUserMsg','Sem conexão com o armazenamento.');
-  const f=e.target,name=f.nome.value.trim(),email=f.email.value.trim().toLowerCase(),pw=f.senha.value,nolimit=f.nolimit.checked;
-  if(!name)return msg('cfUserMsg','Digite o nome.');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return msg('cfUserMsg','Digite um e-mail válido.');if(pw.length<4)return msg('cfUserMsg','A senha precisa ter pelo menos 4 caracteres.');
-  const id=(await sha('yazigi-hub|'+email)).slice(0,32);
-  const ex=U.find(u=>u.id===id);if((ex&&ex.status!=='remove')||(!ex&&IDS().includes(id)))return msg('cfUserMsg','Esse e-mail já está cadastrado.');
-  const btn=$('cfAdd');btn.disabled=true;btn.textContent='Gerando chave…';
-  try{
-    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-    const base=await crypto.subtle.importKey('raw',te.encode(email+':'+pw),'PBKDF2',false,['deriveKey']);
-    const uk=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:window.__hubIt||600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);
-    const w=await crypto.subtle.encrypt({name:'AES-GCM',iv},uk,te.encode(JSON.stringify({k:window.__hubK,n:name})));
-    await db.collection('hubusers').doc(id).set({id,name,email,nolimit,status:'add',entry:{s:b64(salt),iv:b64(iv),w:b64(w)},at:new Date().toISOString()});
-    f.reset();msg('cfUserMsg',`${name} foi salvo. A pessoa poderá entrar depois que eu aplicar as configurações.`,true);
-  }catch(x){msg('cfUserMsg','Não foi possível salvar. Tente de novo.')}
-  finally{btn.disabled=false;btn.textContent='Adicionar usuário'}
-});
-$('cfUsers').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-rm]');if(!b||!db)return;
-  if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){b.dataset.ok='';b.textContent='Excluir'}},4000);return}
-  const id=b.dataset.rm;b.disabled=true;
-  try{if(IDS().includes(id))await db.collection('hubusers').doc(id).update({status:'remove',at:new Date().toISOString()});else await db.collection('hubusers').doc(id).delete()}catch(_){b.disabled=false}
-});
-$('cfNews').addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,t=f.t.value.trim(),x=f.x.value.trim();if(!t||!x)return msg('cfNewsMsg','Preencha o título e a mensagem.');if(!db)return;
-  try{await db.collection('hubnews').doc('n'+Date.now()).set({t,x,tab:f.tab.value,status:'pending',at:new Date().toISOString()});f.reset();msg('cfNewsMsg','Aviso salvo. Ele aparece no sino depois que eu aplicar.',true)}catch(_){msg('cfNewsMsg','Não foi possível salvar.')}
-});
-$('cfReq').addEventListener('submit',async e=>{
-  e.preventDefault();const f=e.target,text=f.text.value.trim();if(!text)return msg('cfReqMsg','Escreva o pedido.');if(!db)return;
-  try{await db.collection('hubreq').doc('r'+Date.now()).set({text,status:'pending',at:new Date().toISOString()});f.reset();msg('cfReqMsg','Pedido salvo.',true)}catch(_){msg('cfReqMsg','Não foi possível salvar.')}
-});
-document.addEventListener('click',async e=>{const n=e.target.closest('[data-nd],[data-rd]');if(!n||!db)return;const c=n.dataset.nd?'hubnews':'hubreq',k=n.dataset.nd||n.dataset.rd;try{await db.collection(c).doc(k).delete()}catch(_){}});
-
-let CR=[];const pendC=c=>!(DONE.credDone||[]).includes(c.key);
-function renderCred(){const sel=document.querySelector('#cfCred [name=uid]'),v=sel.value,ids=IDS();
-  sel.innerHTML='<option value="">Escolha…</option>'+U.filter(u=>!u.admin&&u.status!=='remove'&&ids.includes(u.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt')).map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');sel.value=v;
-  $('cfCredL').innerHTML=CR.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30).map(c=>`<div class="cf-row"><div class="who2"><b>${esc(c.name)} · +${c.n}</b><small>${esc(c.why)} · ${esc(fdate(c.at))}</small></div>${pendC(c)?`<span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-cd="${esc(c.key)}">Excluir</button>`:'<span class="chip2 on">Aplicado</span>'}</div>`).join('');sync()}
-$('cfCred').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,uid=f.uid.value;if(!uid)return msg('cfCredMsg','Escolha o professor.');if(!db)return;const u=U.find(x=>x.id===uid);
-  try{await db.collection('hubcred').doc('c'+Date.now()).set({uid,name:u?u.name:'',n:5,why:f.why.value,at:new Date().toISOString()});f.reset();msg('cfCredMsg',`5 créditos salvos para ${u?u.name:'o professor'}. Eles entram depois que eu aplicar.`,true)}catch(_){msg('cfCredMsg','Não foi possível salvar.')}});
-document.addEventListener('click',async e=>{const n=e.target.closest('[data-cd]');if(!n||!db)return;try{await db.collection('hubcred').doc(n.dataset.cd).delete()}catch(_){}});
-$('cfCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cfCmd').textContent);$('cfCopy').textContent='Copiado!'}catch(_){$('cfCopy').textContent='Selecione e copie'}setTimeout(()=>$('cfCopy').textContent='Copiar',2000)});
-}
-
-</script>
-<script type="text/x-app">
-{
 const adm=document.body.classList.contains('adm');
 const tabs={};document.querySelectorAll('[role=tab]').forEach(b=>{const k=b.id.replace('tab-','');if(b.dataset.adm!==undefined&&!adm){b.remove();document.getElementById('pane-'+k)?.remove();return}tabs[k]=b});
 const STAT={aulas:'stats',temas:'t-stats',boas:'b-stats',cfg:'c-stats'};
@@ -1262,7 +1084,6 @@ document.querySelector('[role=tablist]').addEventListener('keydown',e=>{if(e.key
 let start='aulas';try{start=localStorage.getItem('hubTab')||'aulas'}catch(e){}
 if(location.hash==='#temas'||location.hash.startsWith('#obra-'))start='temas';
 if(location.hash==='#boas')start='boas';
-if(location.hash==='#cfg')start='cfg';
 if(location.hash.startsWith('#l-'))start='aulas';
 if(!tabs[start])start='aulas';
 window.showTab(start,false);
