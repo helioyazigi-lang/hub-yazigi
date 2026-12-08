@@ -1,7 +1,7 @@
 {
   "name": "Hub do Yázigi João Pessoa Praia",
   "short_name": "Hub Yázigi",
-  "description": "Aulas prontas, temas culturais e boas práticas da equipe do Yázigi João Pessoa Praia.",
+  "description": "Aulas semi-prontas, temas culturais e boas práticas da equipe do Yázigi João Pessoa Praia.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
