@@ -679,7 +679,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const PROGS=['Yteen','Green House','Magic Links','Discover The New','Move Your Life','Enjoy The Journey','Transform Your Future','Especiais'];
 const TIPOS=[['Arq','Download direto'],['Canva','Canva'],['Docs','Google Docs'],['Drive','Pasta do Drive']];
-const DL=id=>`https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+const DL=id=>`https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
 const ICO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const S={prog:'',book:'',unit:'',cria:'',tipo:new Set(),mat:new Set(),q:''};
 const MATS=[['Slides','Slides','📽️'],['Plano de aula','Plano de aula','📝'],['Material','Materiais','🧩']];
@@ -909,7 +909,7 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const CATS=[['Roteiros de aula','#B8860B','A base de tudo: as etapas das aulas metalinguística e lexical, com atividades para cada uma. Comece por aqui.'],['Planejar a aula','#5C358C','Antes de entrar em sala: tema, objetivo e como preparar a tarefa.'],['Conduzir a aula','#8FA21E','Instruções, modeling, monitoramento e quem fala mais na sala.'],['Clima e engajamento','#D6407A','Rapport, turmas difíceis e alunos que se afastaram.']];
 const col=c=>(CATS.find(x=>x[0]===c)||[,'#5C358C'])[1];
 const S={cat:'',ob:false,q:''};let D=[];
-const DL=id=>`https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+const DL=id=>`https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
 const VW=id=>`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
 function card(r){return `<article class="bp" id="bp-${r.id}" style="--cc:${col(r.cat)}">
  <div class="top2"><span class="n">${r.n}</span><span>${esc(r.cat)}</span>·<span>${r.min} min de leitura</span>${r.cat==='Roteiros de aula'?'<span class="gd">★ Essencial</span>':''}${r.ob?'<span class="ob">Leitura obrigatória</span>':''}</div>
