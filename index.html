@@ -154,7 +154,7 @@ body.in #gate{display:none}
 .top .stats strong{color:#5C358C}
 </style>
 <header class="top"><div class="wrap">
-  <div class="stats"><button type="button" class="bell" id="bell" aria-label="Notificações" title="Notificações"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><i id="bellN" hidden></i></button><span id="stats">Carregando materiais…</span><span id="t-stats" hidden></span><span id="b-stats" hidden></span><span id="c-stats" hidden>Área da coordenação</span><span class="who"><span id="whoN"></span><button class="inst" type="button" data-inst>Instalar app</button><button type="button" id="logout">Sair</button></span></div>
+  <div class="stats"><button type="button" class="credb" id="credB" aria-label="Créditos"><i aria-hidden="true">🪙</i><span>10</span></button><button type="button" class="bell" id="bell" aria-label="Notificações" title="Notificações"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><i id="bellN" hidden></i></button><span id="stats">Carregando materiais…</span><span id="t-stats" hidden></span><span id="b-stats" hidden></span><span id="c-stats" hidden>Área da coordenação</span><span class="who"><span id="whoN"></span><button class="inst" type="button" data-inst>Instalar app</button><button type="button" id="logout">Sair</button></span></div>
 </div></header>
 
 <style>
@@ -430,6 +430,7 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
     <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 8h8M8 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
     <h2 id="ntT">Um lembrete antes de continuar</h2>
     <p id="ntP">Professor, este material é para auxiliar a sua produção de aulas. <b>O mais importante mesmo é o seu planejamento.</b></p>
+    <p class="ntc" id="ntC" hidden></p>
   </div><div class="ft"><button type="button" id="ntX">Voltar</button><a id="ntGo" href="#" target="_blank" rel="noopener">Entendi, continuar</a></div></div>
 </div>
 <style>
@@ -497,6 +498,49 @@ main.wrap{padding-bottom:84px}
 .ftog[aria-expanded=true]{background:rgba(255,255,255,.14)}
 @media (max-width:1180px),(hover:none) and (pointer:coarse){.ftog{display:inline-flex}:is(#pane-aulas,#pane-temas,#pane-boas) .hero .filters:not(.open){display:none!important}.hero p{font-size:15px}}
 </style>
+<style>
+.credb{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 12px 0 8px;border-radius:999px;border:1.5px solid #e6e0ee;background:#fff;color:#5C358C;font:900 16px Nunito,sans-serif;cursor:pointer;flex:none}
+.credb i{font-style:normal;font-size:18px}
+.credb.low{border-color:#D6407A;color:#B4235E;background:#fff2f6}
+.cp{position:fixed;inset:0;z-index:26;background:rgba(20,10,30,.45);display:none;align-items:center;justify-content:center;padding:16px}
+.cp.on{display:flex}
+.cpb{background:var(--bg);color:var(--ink);width:min(440px,100%);max-height:90dvh;overflow:auto;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.cph{position:relative;background:linear-gradient(120deg,#5C358C,#3B2160);color:#fff;padding:22px 22px 18px;text-align:center}
+.cph small{font:800 12px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.cph b{display:block;font:900 54px/1 Nunito,sans-serif;margin-top:6px}
+.cph p{margin:4px 0 0;opacity:.9;font-weight:700}
+.cph button{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:24px;cursor:pointer}
+.cpi{padding:16px 20px 22px;display:grid;gap:14px}
+.cpi h3{font-size:17px}
+.cpw{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cpw li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px}
+.cpw li em{margin-left:auto;font:900 15px Nunito,sans-serif;font-style:normal;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.cpw li em.p{background:light-dark(#e7f4c0,#2d3612);color:light-dark(#3d4c00,#d5e77a)}
+.cpw li em.m{background:rgba(214,64,122,.14);color:#B4235E}
+.cph2{list-style:none;margin:0;padding:0}
+.cph2 li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.cph2 li span{flex:1}.cph2 li small{color:var(--mut)}
+.cph2 li b{font:900 15px Nunito,sans-serif;min-width:34px;text-align:right}.cph2 b.p{color:#5a7000}.cph2 b.m{color:#B4235E}
+.ctoast{position:fixed;left:50%;top:84px;translate:-50% -20px;z-index:40;background:#241a33;color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,translate .25s;max-width:min(92vw,420px);text-align:center;border-bottom:4px solid #BDD142}
+.ctoast.on{opacity:1;translate:-50% 0}
+.ctoast b{color:#BDD142}
+.ntc[hidden]{display:none}
+.ntc{margin:0;display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px}
+</style>
+<div class="cp" id="credP" role="dialog" aria-modal="true" aria-labelledby="credT"><div class="cpb">
+  <div class="cph"><small id="credT">Seus créditos</small><b id="credN">10</b><p id="credS">créditos disponíveis</p><button type="button" id="credX" aria-label="Fechar">×</button></div>
+  <div class="cpi">
+    <h3>Como funciona</h3>
+    <ul class="cpw">
+      <li>📥 Baixar um material ou abrir um link do Canva<em class="m">−1</em></li>
+      <li>📚 Ler um texto de Boas práticas (1 vez por semana cada)<em class="p">+15</em></li>
+      <li>📤 Enviar um material, reflexão ou sugestão de tema aprovado pela coordenação<em class="p">+5</em></li>
+    </ul>
+    <h3>Últimas movimentações</h3>
+    <ul class="cph2" id="credH"></ul>
+  </div>
+</div></div>
+<div class="ctoast" id="ctoast" role="status" aria-live="polite"></div>
 <style>
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 68px);z-index:8;width:52px;height:52px;border-radius:50%;border:2px solid var(--roxo);background:var(--bg);color:var(--lk);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(36,26,51,.25);opacity:0;translate:0 12px;pointer-events:none;transition:opacity .2s,translate .2s}
 .totop.on{opacity:1;translate:0 0;pointer-events:auto}
@@ -589,6 +633,16 @@ body.cfgon .fab{display:none!important}
     </form>
     <p class="cf-msg" id="cfReqMsg" hidden></p>
     <div class="cf-list" id="cfReqL"></div>
+  </div>
+  <div class="cf-card"><h2>🪙 Créditos</h2>
+    <p>Cada professor começa com 10 créditos e gasta 1 por download ou link do Canva. Ganha 15 ao ler um texto de Boas práticas (uma vez por semana por texto) e 5 por envio aprovado aqui. Os créditos ficam guardados no aparelho de cada professor.</p>
+    <form class="cf-form" id="cfCred" novalidate>
+      <label>Professor<select name="uid" required><option value="">Escolha…</option></select></label>
+      <label>Envio aprovado<select name="why"><option>Material enviado</option><option>Reflexão enviada</option><option>Sugestão de tema</option></select></label>
+      <div><button class="cf-btn" type="submit">Conceder 5 créditos</button></div>
+    </form>
+    <p class="cf-msg" id="cfCredMsg" hidden></p>
+    <div class="cf-list" id="cfCredL"></div>
   </div>
 </div></main>
 </div>
@@ -861,7 +915,7 @@ function card(r){return `<article class="bp" id="bp-${r.id}" style="--cc:${col(r
  <div class="top2"><span class="n">${r.n}</span><span>${esc(r.cat)}</span>·<span>${r.min} min de leitura</span>${r.cat==='Roteiros de aula'?'<span class="gd">★ Essencial</span>':''}${r.ob?'<span class="ob">Leitura obrigatória</span>':''}</div>
  <h3>${esc(r.t)}</h3><p>${esc(r.s)}</p>
  <details><summary>Ideias-chave e reflexão</summary><ul>${r.k.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="rf"><b>Para refletir</b>${esc(r.r)}</div></details>
- <div class="acts"><a class="btn" href="${VW(r.id)}" target="_blank" rel="noopener">Ler o texto ↗</a><a class="btn alt" href="${DL(r.id)}" target="_blank" rel="noopener">Baixar PDF</a></div></article>`}
+ <div class="acts"><a class="btn" href="${VW(r.id)}" target="_blank" rel="noopener" data-read="${esc(r.id)}" data-title="${esc(r.t)}">Ler o texto ↗ <small style="opacity:.85">+15</small></a><a class="btn alt" href="${DL(r.id)}" target="_blank" rel="noopener">Baixar PDF</a></div></article>`}
 function render(){
   const w=norm(S.q).split(/\s+/).filter(Boolean);
   const rows=D.filter(r=>(!S.cat||r.cat===S.cat)&&(!S.ob||r.ob)&&w.every(x=>r._n.includes(x)));
@@ -891,6 +945,48 @@ window.loadBoas=()=>{if(loaded)return;loaded=true;fetch('boas.json').then(r=>r.j
 
 <script type="text/x-app">
 {
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const adm=()=>document.body.classList.contains('adm');
+const key=()=>'hubCred:'+(window.__hubUid||'anon');
+let mem=null;
+const save=s=>{mem=s;try{localStorage.setItem(key(),JSON.stringify(s))}catch(_){}};
+function st(){
+  if(mem)return mem;let s=null;try{s=JSON.parse(localStorage.getItem(key())||'null')}catch(_){}
+  if(!s||typeof s.bal!=='number'){s={bal:10,log:[{d:Date.now(),n:10,t:'Créditos iniciais de boas-vindas'}],reads:{},grants:[]};save(s)}
+  mem=s;return s;
+}
+const week=()=>{const d=new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+Math.ceil(((t-y)/864e5+1)/7)};
+function toast(msg,plus){const t=$('ctoast');t.innerHTML=(plus?'<b>'+esc(plus)+'</b>':'')+esc(msg);t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>t.classList.remove('on'),3200)}
+function paint(){const b=$('credB');if(!b)return;if(adm()){b.querySelector('span').textContent='∞';b.title='Coordenação: créditos ilimitados';return}
+  const n=st().bal;b.querySelector('span').textContent=n;b.classList.toggle('low',n<=2);b.title=`Você tem ${n} crédito${n===1?'':'s'}`;b.setAttribute('aria-label',b.title)}
+function add(n,t){if(adm())return;const s=st();s.bal+=n;s.log.unshift({d:Date.now(),n,t});s.log=s.log.slice(0,60);save(s);paint();toast(t,'+'+n+' créditos · ')}
+window.HubCred={
+  unlimited:adm,
+  bal:()=>adm()?Infinity:st().bal,
+  spend(t){if(adm())return true;const s=st();if(s.bal<1)return false;s.bal-=1;s.log.unshift({d:Date.now(),n:-1,t});s.log=s.log.slice(0,60);save(s);paint();return true},
+  read(id,title){if(adm())return;const s=st(),w=week();if(s.reads[id]===w){toast('Você já ganhou os créditos deste texto nesta semana. Volte na próxima!');return}s.reads[id]=w;save(s);add(15,'Leitura: '+title)}
+};
+fetch('credits.json').then(r=>r.json()).then(j=>{if(adm())return;const s=st(),me=window.__hubUid;(j.grants||[]).forEach(g=>{if(g.uid===me&&!s.grants.includes(g.id)){s.grants.push(g.id);save(s);add(g.n,g.why)}})}).catch(()=>{});
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const fd=t=>{const d=new Date(t);return d.getDate()+' '+MES[d.getMonth()]};
+function openP(){
+  const s=st(),u=adm();
+  $('credN').textContent=u?'∞':s.bal;$('credS').textContent=u?'Coordenação: créditos ilimitados':(s.bal===1?'crédito disponível':'créditos disponíveis');
+  $('credH').innerHTML=u?'':(s.log.length?s.log.slice(0,15).map(x=>`<li><span>${esc(x.t)}</span><small>${fd(x.d)}</small><b class="${x.n>0?'p':'m'}">${x.n>0?'+':''}${x.n}</b></li>`).join(''):'<li><span>Nenhuma movimentação ainda.</span></li>');
+  $('credP').classList.add('on');$('credX').focus();
+}
+const closeP=()=>{$('credP').classList.remove('on');$('credB').focus()};
+$('credB').addEventListener('click',openP);$('credX').addEventListener('click',closeP);
+$('credP').addEventListener('click',e=>{if(e.target.id==='credP')closeP()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('credP').classList.contains('on'))closeP()});
+document.addEventListener('click',e=>{const r=e.target.closest('[data-read]');if(r)window.HubCred.read(r.dataset.read,r.dataset.title||'texto de Boas práticas')});
+paint();
+}
+
+</script>
+<script type="text/x-app">
+{
 const nt=document.getElementById('nt'),go=document.getElementById('ntGo');let back=null;
 const T0={t:'Um lembrete antes de continuar',p:'Professor, este material é para auxiliar a sua produção de aulas. <b>O mais importante mesmo é o seu planejamento.</b>'};
 const T5={t:'Uma pausa para refletir',p:'Percebi que você tem baixado bastantes materiais do Hub de aulas ultimamente. <b>Lembre-se, o seu planejamento individual é fundamental.</b>'};
@@ -901,10 +997,14 @@ document.getElementById('pane-aulas').addEventListener('click',e=>{
   const a=e.target.closest('[data-href]');if(!a)return;
   e.preventDefault();back=a;go.href=a.dataset.href;go.textContent=a.classList.contains('dl')||/export\?format=/.test(a.dataset.href)?'Entendi, baixar':'Entendi, abrir';
   const dl=getDl(),u0=go.getAttribute('href'),k=dl.includes(u0)?null:dl.length+1,T=k&&k%5===0?T5:T0;
+  const C=window.HubCred,c=document.getElementById('ntC');
+  if(C&&!C.unlimited()&&C.bal()<1){document.getElementById('ntT').textContent='Seus créditos acabaram';document.getElementById('ntP').innerHTML='Para baixar mais materiais, ganhe créditos: <b>leia um texto da aba Boas práticas (+15)</b> ou envie um material, reflexão ou sugestão de tema para a coordenação (+5 quando aprovado).';go.style.display='none';c.hidden=true;nt.classList.add('on');document.getElementById('ntX').focus();return}
+  go.style.display='';
   document.getElementById('ntT').textContent=T.t;document.getElementById('ntP').innerHTML=T.p;
+  if(C&&!C.unlimited()){const n=C.bal();c.innerHTML=`🪙 Este acesso usa <b>1 crédito</b>. Você tem ${n}.`;c.hidden=false}else c.hidden=true;
   nt.classList.add('on');go.focus();
 });
-go.addEventListener('click',()=>{const dl=getDl(),u0=go.getAttribute('href');if(!dl.includes(u0)){dl.push(u0);setDl(dl)}setTimeout(close,50)});
+go.addEventListener('click',e=>{const C=window.HubCred,lb=(back&&back.closest('.card')?.querySelector('h3')?.textContent||'material')+(back&&back.classList.contains('dl')?' · '+(back.querySelector('span')?.textContent||''):'');if(C&&!C.spend('Download: '+lb)){e.preventDefault();close();return}const dl=getDl(),u0=go.getAttribute('href');if(!dl.includes(u0)){dl.push(u0);setDl(dl)}setTimeout(close,50)});
 document.getElementById('ntX').addEventListener('click',close);
 nt.addEventListener('click',e=>{if(e.target===nt)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nt.classList.contains('on'))close()});
@@ -968,7 +1068,7 @@ $('fsF').addEventListener('input',e=>{e.target.classList.remove('bad');if(![...$
 $('fsF').addEventListener('submit',e=>e.preventDefault());
 for(const id of ['fsGo','fsGm'])$(id).addEventListener('click',e=>{refresh();if(!valid()){e.preventDefault();return}
   try{localStorage.setItem('hubNome',$('fsF').nome.value.trim())}catch(_){}
-  setTimeout(()=>{$('fsT').textContent='Quase lá!';$('fsS').textContent='Seu e-mail foi aberto com tudo preenchido. Confira, anexe arquivos se quiser e toque em Enviar. Obrigado por contribuir!'},400)});
+  setTimeout(()=>{$('fsT').textContent='Quase lá!';$('fsS').textContent='Seu e-mail foi aberto com tudo preenchido. Confira, anexe arquivos se quiser e toque em Enviar. Quando a coordenação aprovar o seu envio, você ganha 5 créditos. Obrigado por contribuir!'},400)});
 }
 </script>
 
@@ -1040,8 +1140,8 @@ const ME=()=>window.__hubMe||{};const IDS=()=>window.__hubIds||[];
 function sync(){
   const ids=IDS();
   const addP=U.filter(u=>u.status!=='remove'&&!ids.includes(u.id)).length,rmP=U.filter(u=>u.status==='remove'&&ids.includes(u.id)).length;
-  const nP=NW.filter(pendN).length,rP=RQ.filter(pendR).length,tot=addP+rmP+nP+rP;
-  const parts=[];if(addP)parts.push(`${addP} usuário${addP>1?'s':''} para ativar`);if(rmP)parts.push(`${rmP} para remover`);if(nP)parts.push(`${nP} aviso${nP>1?'s':''}`);if(rP)parts.push(`${rP} pedido${rP>1?'s':''}`);
+  const nP=NW.filter(pendN).length,rP=RQ.filter(pendR).length,cP=(typeof CR!=='undefined'?CR:[]).filter(c=>!(DONE.credDone||[]).includes(c.key)).length,tot=addP+rmP+nP+rP+cP;
+  const parts=[];if(addP)parts.push(`${addP} usuário${addP>1?'s':''} para ativar`);if(rmP)parts.push(`${rmP} para remover`);if(nP)parts.push(`${nP} aviso${nP>1?'s':''}`);if(rP)parts.push(`${rP} pedido${rP>1?'s':''}`);if(cP)parts.push(`${cP} concess${cP>1?'ões':'ão'} de créditos`);
   $('cfSyncT').innerHTML=tot?`<b class="n">${tot}</b> pendente${tot>1?'s':''}: ${esc(parts.join(' · '))}. Copie a frase abaixo e me mande no chat do Claude.`:'Tudo aplicado. Quando você salvar algo aqui, é só me mandar a frase abaixo no chat do Claude.';
 }
 function renderUsers(){
@@ -1064,9 +1164,10 @@ window.loadCfg=async()=>{
   try{db=window.claude&&await window.claude.use('db')}catch(_){db=null}
   if(!db){const L='https://claude.ai/artifact/NQvr9T8HwPBLsFXCgd8csi';$('cfSyncT').innerHTML='As configurações só podem ser salvas pela versão do Hub dentro do Claude, entrando com a sua conta do Claude. <a class="cf-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px" href="'+L+'" target="_blank" rel="noopener">Abrir Configurações no Claude ↗</a>';$('cfUsers').innerHTML='<p class="cf-empty">Abra pelo Claude para ver e cadastrar usuários.</p>';document.querySelectorAll('#pane-cfg form button').forEach(b=>b.disabled=true);return}
   const tm=setTimeout(()=>{$('cfUsers').innerHTML='<p class="cf-empty">Demorou para carregar. Verifique a internet.</p>'},10000);
-  db.collection('hubusers').onSnapshot(s=>{clearTimeout(tm);U=s.docs.map(d=>d.data());renderUsers();selfRegister(s)},()=>{clearTimeout(tm);$('cfUsers').innerHTML='<p class="cf-empty">Não foi possível ler os usuários.</p>'});
+  db.collection('hubusers').onSnapshot(s=>{clearTimeout(tm);U=s.docs.map(d=>d.data());renderUsers();if(typeof renderCred==='function')renderCred();selfRegister(s)},()=>{clearTimeout(tm);$('cfUsers').innerHTML='<p class="cf-empty">Não foi possível ler os usuários.</p>'});
   db.collection('hubnews').onSnapshot(s=>{NW=s.docs.map(d=>({...d.data(),key:d.id}));renderNews()},()=>{});
   db.collection('hubreq').onSnapshot(s=>{RQ=s.docs.map(d=>({...d.data(),key:d.id}));renderReq()},()=>{});
+  db.collection('hubcred').onSnapshot(s=>{CR=s.docs.map(d=>({...d.data(),key:d.id}));renderCred()},()=>{});
 };
 $('cfUser').addEventListener('submit',async e=>{
   e.preventDefault();msg('cfUserMsg','');if(!db)return msg('cfUserMsg','Sem conexão com o armazenamento.');
@@ -1100,6 +1201,14 @@ $('cfReq').addEventListener('submit',async e=>{
   try{await db.collection('hubreq').doc('r'+Date.now()).set({text,status:'pending',at:new Date().toISOString()});f.reset();msg('cfReqMsg','Pedido salvo.',true)}catch(_){msg('cfReqMsg','Não foi possível salvar.')}
 });
 document.addEventListener('click',async e=>{const n=e.target.closest('[data-nd],[data-rd]');if(!n||!db)return;const c=n.dataset.nd?'hubnews':'hubreq',k=n.dataset.nd||n.dataset.rd;try{await db.collection(c).doc(k).delete()}catch(_){}});
+
+let CR=[];const pendC=c=>!(DONE.credDone||[]).includes(c.key);
+function renderCred(){const sel=document.querySelector('#cfCred [name=uid]'),v=sel.value,ids=IDS();
+  sel.innerHTML='<option value="">Escolha…</option>'+U.filter(u=>!u.admin&&u.status!=='remove'&&ids.includes(u.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt')).map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');sel.value=v;
+  $('cfCredL').innerHTML=CR.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30).map(c=>`<div class="cf-row"><div class="who2"><b>${esc(c.name)} · +${c.n}</b><small>${esc(c.why)} · ${esc(fdate(c.at))}</small></div>${pendC(c)?`<span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-cd="${esc(c.key)}">Excluir</button>`:'<span class="chip2 on">Aplicado</span>'}</div>`).join('');sync()}
+$('cfCred').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,uid=f.uid.value;if(!uid)return msg('cfCredMsg','Escolha o professor.');if(!db)return;const u=U.find(x=>x.id===uid);
+  try{await db.collection('hubcred').doc('c'+Date.now()).set({uid,name:u?u.name:'',n:5,why:f.why.value,at:new Date().toISOString()});f.reset();msg('cfCredMsg',`5 créditos salvos para ${u?u.name:'o professor'}. Eles entram depois que eu aplicar.`,true)}catch(_){msg('cfCredMsg','Não foi possível salvar.')}});
+document.addEventListener('click',async e=>{const n=e.target.closest('[data-cd]');if(!n||!db)return;try{await db.collection('hubcred').doc(n.dataset.cd).delete()}catch(_){}});
 $('cfCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cfCmd').textContent);$('cfCopy').textContent='Copiado!'}catch(_){$('cfCopy').textContent='Selecione e copie'}setTimeout(()=>$('cfCopy').textContent='Copiar',2000)});
 }
 
@@ -1146,7 +1255,7 @@ function tick(exp){const el=$('tmr'),t=$('tmrT');el.hidden=false;
   const f=()=>{const ms=exp-Date.now();if(ms<=0){clearS();try{sessionStorage.setItem('hubExp','1')}catch(_){}location.replace(location.pathname);return}
     const s=Math.ceil(ms/1000);t.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;el.classList.toggle('low',s<=60);el.setAttribute('aria-label',`Tempo restante da sessão: ${Math.floor(s/60)} minutos e ${s%60} segundos`)};
   f();setInterval(f,1000);document.addEventListener('visibilitychange',f)}
-function start(B,name,exp,x){x=x||{};if(exp)tick(exp);
+function start(B,name,exp,x){x=x||{};if(exp)tick(exp);window.__hubUid=x.uid||'';
   if(x.nt){document.body.classList.add('adm');window.__hubK=x.k;window.__hubMe={id:x.uid,email:x.em,name};window.__hubIds=Object.keys((V||{}).u||{});window.__hubIt=(V||{}).it}
   const of=window.fetch.bind(window);
   window.fetch=(u,o)=>{const k=typeof u==='string'?u.split('?')[0]:'';return k in B?Promise.resolve(new Response(JSON.stringify(B[k]),{headers:{'Content-Type':'application/json'}})):of(u,o)};
@@ -1171,7 +1280,7 @@ $('gForm').addEventListener('submit',async e=>{
     let w;const dg=raw.replace(/\D/g,'');
     try{w=await tryPw(raw)}catch(z){if(dg&&dg!==raw&&dg.length>=4)w=await tryPw(dg);else throw z}
     const B=await openBundle(u8(w.k));
-    const nt=NT.includes(uid),exp=nt?0:Date.now()+TTL,ss=nt?{k:w.k,n:w.n,e:exp,nt,uid,em}:{k:w.k,n:w.n,e:exp};try{localStorage.setItem('hubSess',JSON.stringify(ss))}catch(_){}
+    const nt=NT.includes(uid),exp=nt?0:Date.now()+TTL,ss=nt?{k:w.k,n:w.n,e:exp,nt,uid,em}:{k:w.k,n:w.n,e:exp,uid};try{localStorage.setItem('hubSess',JSON.stringify(ss))}catch(_){}
     $('gP').value='';start(B,w.n,exp,{nt,uid,em,k:w.k});
     welOpen(w.n);
   }catch(x){err(x&&x.message==='x'||x&&x.name==='OperationError'?'E-mail ou senha incorretos. Confira e tente de novo.':'Não foi possível entrar agora. Verifique a internet e tente de novo.')}
@@ -1185,7 +1294,7 @@ $('wel').addEventListener('click',e=>{if(e.target.id==='wel')welClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('wel').classList.contains('on'))welClose()});
 $('logout').addEventListener('click',()=>{clearS();location.replace(location.pathname)});
 (async()=>{let s=null;try{s=JSON.parse(sessionStorage.getItem('hubSess')||localStorage.getItem('hubSess')||'null')}catch(_){}
-  if(s&&(s.nt||(s.e&&s.e>Date.now()))){try{const B=await openBundle(u8(s.k));start(B,s.n,s.nt?0:s.e,s.nt?{nt:true,uid:s.uid,em:s.em,k:s.k}:{});return}catch(_){}}
+  if(s&&(s.nt||(s.e&&s.e>Date.now()))){try{const B=await openBundle(u8(s.k));start(B,s.n,s.nt?0:s.e,s.nt?{nt:true,uid:s.uid,em:s.em,k:s.k}:{uid:s.uid});return}catch(_){}}
   if(s)clearS();
   let ex=false;try{ex=sessionStorage.getItem('hubExp')==='1';sessionStorage.removeItem('hubExp')}catch(_){}
   if(ex){$('gInfo').textContent='Sua sessão de 10 minutos terminou. Faça o login novamente para continuar.';$('gInfo').hidden=false}
