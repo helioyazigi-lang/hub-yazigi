@@ -1023,12 +1023,14 @@ const te=new TextEncoder();const b64=a=>btoa(String.fromCharCode(...new Uint8Arr
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const msg=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='cf-msg '+(ok?'ok':'err');m.hidden=!t};
 const fdate=iso=>{try{return new Date(iso).toLocaleDateString('pt-BR')}catch(_){return ''}};
-let db=null,U=[],NW=[],RQ=[],started=false,selfDone=false;
+let db=null,U=[],NW=[],RQ=[],started=false,selfDone=false,DONE={newsDone:[],reqDone:[]};
+fetch('cfgdone.json').then(r=>r.json()).then(d=>{DONE=d;renderNews();renderReq()}).catch(()=>{});
+const pendN=n=>n.status==='pending'&&!DONE.newsDone.includes(n.key),pendR=r=>r.status==='pending'&&!DONE.reqDone.includes(r.key);
 const ME=()=>window.__hubMe||{};const IDS=()=>window.__hubIds||[];
 function sync(){
   const ids=IDS();
   const addP=U.filter(u=>u.status!=='remove'&&!ids.includes(u.id)).length,rmP=U.filter(u=>u.status==='remove'&&ids.includes(u.id)).length;
-  const nP=NW.filter(n=>n.status==='pending').length,rP=RQ.filter(r=>r.status==='pending').length,tot=addP+rmP+nP+rP;
+  const nP=NW.filter(pendN).length,rP=RQ.filter(pendR).length,tot=addP+rmP+nP+rP;
   const parts=[];if(addP)parts.push(`${addP} usuário${addP>1?'s':''} para ativar`);if(rmP)parts.push(`${rmP} para remover`);if(nP)parts.push(`${nP} aviso${nP>1?'s':''}`);if(rP)parts.push(`${rP} pedido${rP>1?'s':''}`);
   $('cfSyncT').innerHTML=tot?`<b class="n">${tot}</b> pendente${tot>1?'s':''}: ${esc(parts.join(' · '))}. Copie a frase abaixo e me mande no chat do Claude.`:'Tudo aplicado. Quando você salvar algo aqui, é só me mandar a frase abaixo no chat do Claude.';
 }
@@ -1041,8 +1043,8 @@ function renderUsers(){
   ids.filter(i=>!known.has(i)).forEach(()=>rows.push(`<div class="cf-row"><div class="who2"><b>Usuário cadastrado antes desta aba</b><small>e-mail não registrado aqui</small></div><span class="chip2 on">Ativo</span></div>`));
   $('cfUsers').innerHTML=rows.length?rows.join(''):'<p class="cf-empty">Nenhum usuário ainda.</p>';sync();
 }
-function renderNews(){$('cfNewsL').innerHTML=NW.filter(n=>n.status==='pending').map(n=>`<div class="cf-row"><div class="who2"><b>${esc(n.t)}</b><small>${esc(n.x)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-nd="${esc(n.key)}">Excluir</button></div>`).join('');sync()}
-function renderReq(){$('cfReqL').innerHTML=RQ.filter(r=>r.status==='pending').map(r=>`<div class="cf-row"><div class="who2"><b>${esc(fdate(r.at))}</b><small>${esc(r.text)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-rd="${esc(r.key)}">Excluir</button></div>`).join('');sync()}
+function renderNews(){$('cfNewsL').innerHTML=NW.filter(pendN).map(n=>`<div class="cf-row"><div class="who2"><b>${esc(n.t)}</b><small>${esc(n.x)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-nd="${esc(n.key)}">Excluir</button></div>`).join('');sync()}
+function renderReq(){$('cfReqL').innerHTML=RQ.filter(pendR).map(r=>`<div class="cf-row"><div class="who2"><b>${esc(fdate(r.at))}</b><small>${esc(r.text)}</small></div><span class="chip2 wait">Aguardando</span><button type="button" class="cf-btn del" data-rd="${esc(r.key)}">Excluir</button></div>`).join('');sync()}
 async function selfRegister(snap){
   if(selfDone||snap.metadata.fromCache)return;selfDone=true;const me=ME();if(!me.id||U.some(u=>u.id===me.id))return;
   try{await db.collection('hubusers').doc(me.id).set({id:me.id,name:me.name||'Coordenação',email:me.email||'',nolimit:true,admin:true,status:'active',at:new Date().toISOString()})}catch(_){}
@@ -1050,7 +1052,7 @@ async function selfRegister(snap){
 window.loadCfg=async()=>{
   if(started)return;started=true;
   try{db=window.claude&&await window.claude.use('db')}catch(_){db=null}
-  if(!db){$('cfSyncT').textContent='As configurações só funcionam pelo link do Hub no Claude, com a sua conta do Claude. Abra esse link para salvar usuários, avisos e pedidos.';$('cfUsers').innerHTML='';return}
+  if(!db){const L='https://claude.ai/artifact/NQvr9T8HwPBLsFXCgd8csi';$('cfSyncT').innerHTML='As configurações só podem ser salvas pela versão do Hub dentro do Claude, entrando com a sua conta do Claude. <a class="cf-btn" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px" href="'+L+'" target="_blank" rel="noopener">Abrir Configurações no Claude ↗</a>';$('cfUsers').innerHTML='<p class="cf-empty">Abra pelo Claude para ver e cadastrar usuários.</p>';document.querySelectorAll('#pane-cfg form button').forEach(b=>b.disabled=true);return}
   const tm=setTimeout(()=>{$('cfUsers').innerHTML='<p class="cf-empty">Demorou para carregar. Verifique a internet.</p>'},10000);
   db.collection('hubusers').onSnapshot(s=>{clearTimeout(tm);U=s.docs.map(d=>d.data());renderUsers();selfRegister(s)},()=>{clearTimeout(tm);$('cfUsers').innerHTML='<p class="cf-empty">Não foi possível ler os usuários.</p>'});
   db.collection('hubnews').onSnapshot(s=>{NW=s.docs.map(d=>({...d.data(),key:d.id}));renderNews()},()=>{});
