@@ -139,7 +139,7 @@ const SCHEMA_PLAN = `Responda SOMENTE com um objeto JSON (sem texto fora dele) n
 "cover_emojis":["4 emojis genéricos ligados ao tema da unidade (sem personagens)"],
 "can_dos":["I can ... (do TB)"],
 "config":[["Turma","..."],["Tipo de aula","... (e a ordem das etapas, explicando qualquer reordenação)"],["Seções e páginas","..."],["Áudios","..."],["Objetivos (TB)","..."],["Can-dos","..."],["Competência comunicativa","..."],["Tema motivador","..."],["Chunks","..."],["Vocabulário","..."],["Gramática","..."],["Homework","..."],["Tarefa final","..."]],
-"stages":[{"name":"Warm-up","minutes":5,"activity":"tipo de atividade da metodologia","theme":"como o tema aparece","objective":"objetivo da etapa","prep":["passos (citar TB: quando vier do livro)"],"perf":["..."],"acc":["..."],"roles":"papéis do professor","materials":["M1"]}],
+"stages":[{"name":"Warm-up","minutes":5,"activity":"nome EXATO de um tipo da lista fechada desta etapa","theme":"como o tema aparece","objective":"objetivo da etapa","prep":["passos (citar TB: quando vier do livro)"],"perf":["..."],"acc":["..."],"roles":"papéis do professor","materials":["M1"]}],
 "parents":"resumo para o grupo de pais (pt, 1 parágrafo)",
 "materials":[{"id":"M1","title":"nome do material impresso criado","stage":"etapa","how":"quantas cópias / como preparar"}],
 "variety_note":"como os formatos diferem da aula anterior",
@@ -224,6 +224,7 @@ async function generate(isRetry) {
     const imgs = await pageImages(c);
     if (!R.plan) { R.plan = await ask(ctxTxt + '\n\n=== TAREFA 1: PLANO ===\n' + SCHEMA_PLAN, imgs, 0); }
     if (!R.plan || !Array.isArray(R.plan.stages)) throw new Error('O plano veio incompleto. Tente de novo.');
+    await enforcePlan(R, ctxTxt, 0);
     setStep(0, 'ok', R.plan.lesson_type || ''); i = 1;
     if (!R.material) R.material = await ask(ctxTxt + '\n\n=== PLANO JÁ DEFINIDO ===\n' + JSON.stringify(R.plan) + '\n\n=== TAREFA 2: MATERIAL IMPRIMÍVEL ===\n' + SCHEMA_MAT, null, 1);
     setStep(1, 'ok', arr(R.material.sections).length + ' itens'); i = 2;
@@ -271,7 +272,7 @@ async function adjust() {
       if (key === 'slides' && v && !Array.isArray(v) && Array.isArray(v.slides)) v = v.slides;
       if (key === 'slides' && !Array.isArray(v)) throw new Error('Os slides ajustados vieram num formato inesperado.');
       if (key === 'plan' && !(v && Array.isArray(v.stages))) throw new Error('O plano ajustado veio incompleto.');
-      R[key] = v; setStep(idx, 'ok', 'ajustado');
+      R[key] = v; if (key === 'plan') await enforcePlan(R, ctxTxt, 0); setStep(idx, 'ok', 'ajustado');
     }
     setStep(3, 'run', 'montando de novo…');
     S.files = await buildFiles(specOf(R)); setStep(3, 'ok', 'confira abaixo');
@@ -472,6 +473,52 @@ Escolha o tema que cria as situações mais naturais para o conteúdo e o objeti
 }
 
 
+
+/* ---------------- closed activity lists (Aula Lexical / Aula Metalinguística) ---------------- */
+const ALLOWED = {
+  warm: ['Tic-tac-toe', 'Quiz', 'Matching', 'This or that', 'Mystery blurry image', 'Emoji Decoder', 'Collaborative Storytelling', 'Spin the Wheel', 'Spot the Difference'],
+  prels: ['Word Prediction', 'Image Sequencing', 'Emoji Storyboarding', 'Key Word', 'False Rumors', 'Pre-vocabulary', 'Order', 'Word Bingo', 'First and Last'],
+  ls: ['Global comprehension', 'Specific information', 'Language awareness', 'Gallery walk', 'Scavenger Hunt', 'Running Dictation', 'Jigsaw', 'Role-playing', 'Role play', 'Comic Strip', 'Interviewer Challenge', "What's Next", 'What’s Next'],
+  prewa: ['Categorization Challenge', 'Odd one out', 'Word cloud race', 'Meme matching', 'Word Ranking'],
+  wa: ['Visual scaffolding', 'Chunks in context', 'Analyse', 'Analyze', 'Game', 'Wordwall', "Student's book", 'Student’s book'],
+  predi: ['Taboo', 'Photo Prompt', "What's the Story", 'Expert Interview', 'Sentence Starters', 'Opinion Lineup', 'Keyword Dice'],
+  di: ['Information Gap', 'Digital Twin', 'Role-playing', 'Role play', 'Problem-solving', 'Mingle', 'Gallery Walk', 'Speed dating', 'Wheel of names', 'Find Someone Who'],
+  so: ['Pattern Detectives', 'Sentence Auction', 'Broken', 'Concept Checking', 'Mystery Box', 'Human Sentence', "Student's book", 'Student’s book']
+};
+const BANNED = ['simon says', 'simone says', 'hot potato', 'pictionary', 'charades', 'hangman', 'musical chairs', 'telephone game', 'chinese whispers', 'heads up', 'duck duck'];
+function stageKind(name) {
+  const n = String(name || '').toLowerCase();
+  if (/pre-?\s*task.*life/.test(n)) return 'prels';
+  if (/pre-?\s*task.*words/.test(n)) return 'prewa';
+  if (/pre-?\s*task.*diving/.test(n)) return 'predi';
+  if (/warm/.test(n)) return 'warm';
+  if (/life scenes/.test(n)) return 'ls';
+  if (/words alive/.test(n)) return 'wa';
+  if (/diving in/.test(n)) return 'di';
+  if (/spot on/.test(n)) return 'so';
+  return null;
+}
+function badStages(plan) {
+  const bad = [];
+  for (const st of arr(plan && plan.stages)) {
+    const act = String(st.activity || ''), low = act.toLowerCase(), k = stageKind(st.name);
+    const all = [act, ...arr(st.prep), ...arr(st.perf), ...arr(st.acc)].join(' ').toLowerCase();
+    const banned = BANNED.find(b => all.includes(b));
+    if (banned) { bad.push(`${st.name}: "${banned}" não faz parte da metodologia`); continue; }
+    if (k && !ALLOWED[k].some(a => low.includes(a.toLowerCase()))) bad.push(`${st.name}: "${act}" não está na lista desta etapa (${ALLOWED[k].join(', ')})`);
+  }
+  return bad;
+}
+async function enforcePlan(R, ctxTxt, idx) {
+  for (let t = 0; t < 2; t++) {
+    const bad = badStages(R.plan); if (!bad.length) return;
+    setStep(idx, 'run', 'corrigindo atividades fora da metodologia…');
+    const v = await ask(ctxTxt + '\n\n=== PLANO ATUAL ===\n' + JSON.stringify(R.plan) + '\n\n=== CORREÇÃO OBRIGATÓRIA ===\nEstas etapas usam atividades que NÃO são da metodologia Yázigi:\n- ' + bad.join('\n- ') +
+      '\nTroque cada uma por um tipo da lista fechada daquela etapa (nome exato), ajustando os passos, sem mudar o resto do plano. Não use Simon Says, Hot Potato, Pictionary, Charades, Hangman nem nada fora das listas.\n\n' + SCHEMA_PLAN, null, idx, 'correção: ');
+    if (v && Array.isArray(v.stages)) R.plan = v;
+  }
+}
+
 /* ---------------- whole unit ---------------- */
 const isAll = () => $('cls').value === 'all';
 const PAIRS = [[1, 2], [3, 4], [5, 6]];
@@ -537,6 +584,7 @@ async function buildRun(R, c) {
   const imgs = await pageImages(c);
   if (!R.plan) R.plan = await ask(ctxTxt + '\n\n=== TAREFA 1: PLANO ===\n' + SCHEMA_PLAN, imgs, 0);
   if (!R.plan || !Array.isArray(R.plan.stages)) throw new Error('O plano veio incompleto.');
+  await enforcePlan(R, ctxTxt, 0);
   setStep(0, 'ok', R.plan.lesson_type || '');
   if (!R.material) R.material = await ask(ctxTxt + '\n\n=== PLANO JÁ DEFINIDO ===\n' + JSON.stringify(R.plan) + '\n\n=== TAREFA 2: MATERIAL IMPRIMÍVEL ===\n' + SCHEMA_MAT, null, 1);
   setStep(1, 'ok', arr(R.material.sections).length + ' itens');
