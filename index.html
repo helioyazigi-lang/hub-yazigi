@@ -477,6 +477,9 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 .gn-sl table{border-collapse:collapse;width:100%;font-size:1.4cqw}.gn-sl th{background:#5C358C;color:#fff;text-align:left;padding:.4cqw}.gn-sl td{padding:.4cqw;border-bottom:.15cqw solid #fff}
 .gn-sl .em{font-size:9cqw;display:flex;align-items:center;justify-content:center;gap:2cqw}
 .gn-sl.cover{background:#5C358C;color:#fff}
+.gn-urow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);margin-bottom:6px}
+.gn-urow .dot{width:14px;height:14px;border-radius:50%;background:var(--line)}.gn-urow[data-st=run] .dot{background:#28BAD9;animation:gnp 1s infinite alternate}.gn-urow[data-st=ok] .dot{background:#BDD142}.gn-urow[data-st=hub] .dot{background:#5C358C}.gn-urow[data-st=err] .dot{background:#d63c3c}
+.gn-single[hidden]{display:none}
 .gn-h3{font-size:18px;margin:16px 0 8px;color:light-dark(#5C358C,#c7b2ea)}
 .gn-checks{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .gn-checks label{display:flex;gap:6px;align-items:center;font-weight:700}
@@ -502,9 +505,10 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <label class="gl" for="gnbook">Livro</label><select id="gnbook"><option>Yteen 3 (12 anos · A2)</option></select>
 <label class="gl" for="gnunit">Unidade</label><select id="gnunit"></select>
 <label class="gl" for="gncls">Aula</label><select id="gncls"></select><div id="gnclsInfo"></div>
-<label class="gl" for="gntheme">Tema cultural</label><select id="gntheme"></select>
+<div class="gn-single"><label class="gl" for="gntheme">Tema cultural</label><select id="gntheme"></select>
 <input id="gnthemeOther" placeholder="Digite o tema (filme, série, jogo…)" hidden style="margin-top:8px">
-<div id="gnthemeTip" class="gn-tip" hidden></div>
+<div id="gnthemeTip" class="gn-tip" hidden></div></div>
+<div id="gnunitThemes" hidden></div>
 <label class="gl" for="gncreator">Criador (aparece no Hub)</label><input id="gncreator" autocomplete="name">
 <label class="gl" for="gnnotes">Observações (opcional)</label><textarea id="gnnotes" placeholder="Ex.: turma agitada, prefiro jogos em pé…"></textarea>
 <button class="gn-go" id="gngo">Gerar aula</button>
@@ -513,6 +517,7 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <section aria-live="polite">
 <p id="gnstatus"></p>
 <div id="gnprogress" hidden class="gn-panel">
+<div id="gnunitList" hidden></div>
 <ol id="gnsteps"></ol>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="gn-sec" id="gnstop" hidden>Parar</button><button class="gn-sec" id="gnretry" hidden>Continuar de onde parou</button></div>
 </div>

@@ -38,20 +38,20 @@ async function init() {
   fillUnits();
   try { $('creator').value = localStorage.getItem('gen_creator') || 'Hélio'; } catch (e) { $('creator').value = 'Hélio'; }
   $('creator').addEventListener('change', () => { try { localStorage.setItem('gen_creator', $('creator').value); } catch (e) {} });
-  $('unit').addEventListener('change', () => { fillClasses(); suggestTheme(); });
-  $('cls').addEventListener('change', () => { showClass(); suggestTheme(); });
+  $('unit').addEventListener('change', () => { fillClasses(); onClassChange(); });
+  $('cls').addEventListener('change', onClassChange);
   $('adjGo').addEventListener('click', adjust);
   $('approve').addEventListener('click', approve);
   document.querySelectorAll('#pane-gerar .gn-pvtabs button').forEach(b => b.addEventListener('click', () => { pvTab = b.dataset.pv; renderPreview(); }));
   $('theme').addEventListener('change', () => { $('themeOther').hidden = $('theme').value !== '__other'; });
-  $('go').addEventListener('click', generate);
-  $('stop').addEventListener('click', () => S.ctl && S.ctl.abort());
+  $('go').addEventListener('click', () => isAll() ? generateUnit() : generate());
+  $('stop').addEventListener('click', () => { unitStop = true; S.ctl && S.ctl.abort(); });
   $('retry').addEventListener('click', () => generate(true));
   // capabilities
   S.sample = await use('sample'); if (!S.sample) note('A geração com Claude só funciona com o Hub aberto no claude.ai.', 'warn');
   use('mcp').then(m => { S.mcp = m; });
   use('downloads').then(d => { S.dl = d; });
-  await loadCfg(); await loadHistory(); await loadUses(); suggestTheme();
+  await loadCfg(); await loadHistory(); await loadUses(); onClassChange();
 }
 function fillUnits() {
   $('unit').innerHTML = S.data.units.map(u => `<option value="${u.n}">Unit ${u.n} · ${esc(u.title)}</option>`).join('');
@@ -60,8 +60,8 @@ function fillUnits() {
 const unit = () => S.data.units.find(u => u.n === Number($('unit').value));
 const klass = () => unit().classes.find(c => c.n === Number($('cls').value));
 function fillClasses() {
-  $('cls').innerHTML = unit().classes.map(c => `<option value="${c.n}">Class ${c.n} · ${c.pages[0] === c.pages[1] ? 'p. ' + c.pages[0] : 'pp. ' + c.pages[0] + '-' + c.pages[1]}</option>`).join('');
-  showClass();
+  $('cls').innerHTML = unit().classes.map(c => `<option value="${c.n}">Class ${c.n} · ${c.pages[0] === c.pages[1] ? 'p. ' + c.pages[0] : 'pp. ' + c.pages[0] + '-' + c.pages[1]}</option>`).join('') + '<option value="all">Unidade inteira (Classes 1 a 6)</option>';
+  if (!isAll()) showClass();
 }
 function showClass() {
   const c = klass();
@@ -296,7 +296,7 @@ async function approve() {
     showFiles(spec, S.files);
     $('review').hidden = true;
     note(R.drive.fallback ? 'Aula aprovada e salva na pasta reserva "Aulas geradas pelo Hub". Veja o aviso abaixo.' : 'Aula aprovada: salva no Drive e registrada em Aulas semi-prontas.', R.drive.fallback ? 'warn' : 'ok');
-    fillThemes();
+    fillThemes(); if (S.unitRuns) renderUnitList();
   } catch (e) { setStep(i, 'err', errMsg(e)); note(errMsg(e) + ' Clique em Aprovar de novo para tentar.', 'err'); }
   finally { busy(false); }
 }
@@ -306,7 +306,7 @@ async function saveLesson(R) {
   const doc = { meta: R.meta, plan: R.plan, material: R.material, slides: R.slides, drive: R.drive || null, sheet: !!R.sheet, status: R.approved ? 'hub' : 'rascunho', log: R.log || [], createdAt: R.createdAt || (R.createdAt = Date.now()) };
   try { await S.db.doc('genlessons/' + id).set(JSON.parse(JSON.stringify(doc))); R.saved = id; }
   catch (e) { try { await S.db.doc('genlessons/' + id).set({ meta: R.meta, plan: { stages: arr(R.plan.stages).map(s => ({ name: s.name, activity: s.activity })) }, drive: R.drive || null, sheet: !!R.sheet, status: doc.status, createdAt: doc.createdAt }); R.saved = id; } catch (e2) {} }
-  loadHistory();
+  await loadHistory();
 }
 
 /* ---------------- preview ---------------- */
@@ -415,6 +415,7 @@ async function recordTheme(meta) {
 }
 let recSeq = 0;
 function fillThemes(rec) {
+  if (isAll()) return;
   const u = unit(), c = klass();
   const opts = u.themes.map(t => ({ t, n: themeUses(u.n, t, c.n), mine: themeClasses(u.n, t).has(c.n) }));
   const used = [...new Set(S.uses.filter(x => x.book === S.data.book && x.unit === u.n).map(x => x.theme))].filter(t => !u.themes.some(z => norm(z) === norm(t)));
@@ -431,6 +432,7 @@ function fillThemes(rec) {
   $('themeOther').hidden = $('theme').value !== '__other';
 }
 async function suggestTheme() {
+  if (isAll()) return;
   const seq = ++recSeq, u = unit(), c = klass(), tip = $('themeTip');
   fillThemes();
   // continuity: the pair 1-2, 3-4, 5-6 shares the theme
@@ -464,6 +466,148 @@ Escolha o tema que cria as situações mais naturais para o conteúdo e o objeti
     fillThemes(best);
     tip.innerHTML = `<b>★ Sugestão: ${esc(best)}</b><br>${esc(top[0].why)}` + (top[1] ? `<br><span class="muted">Outras boas opções: ${top.slice(1, 3).map(x => esc(x.theme)).join(', ')}</span>` : '');
   } catch (e) { if (seq === recSeq) tip.hidden = true; }
+}
+
+
+/* ---------------- whole unit ---------------- */
+const isAll = () => $('cls').value === 'all';
+const PAIRS = [[1, 2], [3, 4], [5, 6]];
+function pairOf(n) { return PAIRS.findIndex(p => p.includes(n)); }
+function unitThemeSelects() { return [0, 1, 2].map(i => $('ut' + i)); }
+function fillUnitThemes(recs) {
+  const u = unit();
+  const box = $('unitThemes');
+  box.innerHTML = PAIRS.map((p, i) => {
+    const fixed = S.uses.find(x => x.book === S.data.book && x.unit === u.n && p.includes(Number(x.cls)));
+    const opts = u.themes.map(t => {
+      const n = [...themeClasses(u.n, t)].filter(c => !p.includes(c)).length;
+      return `<option value="${esc(t)}"${n >= 1 && !(fixed && norm(fixed.theme) === norm(t)) ? ' disabled' : ''}>${esc(t)}${n >= 1 && !(fixed && norm(fixed.theme) === norm(t)) ? ' — já usado nesta unidade' : ''}</option>`;
+    }).join('');
+    return `<label class="gl" for="gnut${i}">Classes ${p[0]} e ${p[1]}${fixed ? ' (já aprovada com este tema)' : ''}</label><select id="gnut${i}">${opts}</select>`;
+  }).join('') + '<div id="gnutTip" class="gn-tip" hidden></div>';
+  unitThemeSelects().forEach((sel, i) => {
+    const fixed = S.uses.find(x => x.book === S.data.book && x.unit === u.n && PAIRS[i].includes(Number(x.cls)));
+    const want = fixed ? fixed.theme : (recs && recs[i]);
+    const o = [...sel.options].find(o => !o.disabled && (!want || norm(o.value) === norm(want)));
+    const fallback = [...sel.options].find(o => !o.disabled && !unitThemeSelects().slice(0, i).some(s => s.value === o.value));
+    sel.value = (o && want ? o : fallback || sel.options[0]).value;
+  });
+}
+async function suggestUnitThemes() {
+  const seq = ++recSeq, u = unit();
+  fillUnitThemes();
+  const tip = $('utTip'); if (!S.sample) return;
+  const fixed = PAIRS.map(p => S.uses.find(x => x.book === S.data.book && x.unit === u.n && p.includes(Number(x.cls))));
+  if (fixed.every(Boolean)) return;
+  const avail = u.themes.filter(t => themeClasses(u.n, t).size === 0);
+  if (avail.length < fixed.filter(f => !f).length) { tip.hidden = false; tip.textContent = 'Faltam temas sugeridos livres nesta unidade; ajuste os seletores.'; return; }
+  tip.hidden = false; tip.textContent = 'Escolhendo os temas mais adequados para cada par de aulas…';
+  try {
+    const U = await loadUnit(u.n);
+    const desc = u.classes.map(c => { let t = ''; for (let p = c.pages[0]; p <= c.pages[1] && t.length < 700; p++) t += ' ' + String(U.sb[p] || '').slice(0, 350); return `Class ${c.n} (${c.sections.join(', ')}):${t.replace(/\s+/g, ' ')}`; }).join('\n');
+    const r = await S.sample.json(`Você escolhe os temas culturais de uma unidade de inglês do Yázigi (${S.data.book}, ${S.data.age} anos, ${S.data.level}), Unit ${u.n} "${u.title}". Cada tema cobre 2 aulas seguidas: Classes 1-2, 3-4 e 5-6; os 3 temas devem ser diferentes.
+Conteúdo das aulas (OCR resumido):
+${desc.slice(0, 7000)}
+Cenas sugeridas pelo Yázigi: ${u.scenes}
+Temas DISPONÍVEIS (use exatamente estes nomes): ${JSON.stringify(avail)}
+${fixed.map((f, i) => f ? `Par ${i + 1} já tem o tema "${f.theme}" (não mude).` : '').join(' ')}
+Responda só com JSON: {"pairs":[{"classes":"1-2","theme":"nome exato","why":"1 frase"},{"classes":"3-4",...},{"classes":"5-6",...}]}`, { modelTier: 'quick', cache: { gcTime: 86400000 } });
+    if (seq !== recSeq) return;
+    const ps = arr(r && r.pairs);
+    const recs = PAIRS.map((p, i) => fixed[i] ? fixed[i].theme : ((ps[i] && avail.find(t => norm(t) === norm(ps[i].theme))) || null));
+    fillUnitThemes(recs);
+    const t2 = $('utTip'); t2.hidden = false;
+    t2.innerHTML = '<b>★ Sugestão para a unidade</b><br>' + PAIRS.map((p, i) => `Classes ${p[0]}-${p[1]}: <b>${esc(recs[i] || '-')}</b>${!fixed[i] && ps[i] ? ' · ' + esc(ps[i].why) : ''}`).join('<br>');
+  } catch (e) { if (seq === recSeq) $('utTip').hidden = true; }
+}
+function onClassChange() {
+  const all = isAll();
+  $('theme').closest('.gn-single').hidden = all; $('unitThemes').hidden = !all;
+  $('go').textContent = all ? 'Gerar a unidade inteira' : 'Gerar aula';
+  if (all) { $('clsInfo').textContent = 'Gera as 6 aulas em sequência, cada uma com o próprio plano, material e slides. Você revisa e aprova cada aula (ou todas de uma vez).'; suggestUnitThemes(); }
+  else { showClass(); suggestTheme(); }
+}
+async function buildRun(R, c) {
+  const meta = R.meta;
+  S.U = await loadUnit(meta.unit);
+  const ctxTxt = buildContext(meta, c);
+  const imgs = await pageImages(c);
+  if (!R.plan) R.plan = await ask(ctxTxt + '\n\n=== TAREFA 1: PLANO ===\n' + SCHEMA_PLAN, imgs, 0);
+  if (!R.plan || !Array.isArray(R.plan.stages)) throw new Error('O plano veio incompleto.');
+  setStep(0, 'ok', R.plan.lesson_type || '');
+  if (!R.material) R.material = await ask(ctxTxt + '\n\n=== PLANO JÁ DEFINIDO ===\n' + JSON.stringify(R.plan) + '\n\n=== TAREFA 2: MATERIAL IMPRIMÍVEL ===\n' + SCHEMA_MAT, null, 1);
+  setStep(1, 'ok', arr(R.material.sections).length + ' itens');
+  if (!R.slides) {
+    const mats = arr(R.material.sections).map(s => s.id + ': ' + s.title).join('; ');
+    let sl = await ask(ctxTxt + '\n\n=== PLANO JÁ DEFINIDO ===\n' + JSON.stringify(R.plan) + '\n\n=== MATERIAIS IMPRESSOS (ids) ===\n' + mats + '\n\n=== TAREFA 3: SLIDES ===\n' + SCHEMA_SLIDES, imgs, 2);
+    if (sl && !Array.isArray(sl) && Array.isArray(sl.slides)) sl = sl.slides;
+    if (!Array.isArray(sl)) throw new Error('Os slides vieram num formato inesperado.');
+    R.slides = sl;
+  }
+  setStep(2, 'ok', R.slides.length + 3 + ' slides');
+}
+function metaFor(u, c, theme) {
+  const hw = c.homework.split('·').map(x => x.trim()).filter(Boolean).map(x => { const k = x.indexOf(':'); return k > 0 ? [x.slice(0, k).trim(), x.slice(k + 1).trim()] : ['Homework', x]; });
+  return { book: S.data.book, unit: u.n, unitTitle: u.title, cls: c.n, pages: c.pages, sections: c.sections, theme, creator: $('creator').value.trim() || 'Não informado', notes: $('notes').value.trim(), homework_items: hw, sheetTab: S.data.sheet_tab };
+}
+S.unitRuns = null; let unitStop = false;
+function renderUnitList() {
+  const L = S.unitRuns; if (!L) { $('unitList').hidden = true; return; }
+  $('unitList').hidden = false;
+  const pend = L.filter(r => r.R && r.R.slides && !r.R.approved).length;
+  $('unitList').innerHTML = '<h3 class="gn-h3">Aulas da unidade</h3>' + L.map((r, i) => {
+    const st = r.st === 'ok' ? (r.R.approved ? 'no Hub' : 'pronta para revisar') : r.st === 'run' ? 'gerando…' : r.st === 'err' ? 'erro: ' + r.err : 'na fila';
+    return `<div class="gn-urow" data-st="${r.R && r.R.approved ? 'hub' : r.st}"><span class="dot"></span><div><b>Class ${r.c.n}</b> · ${esc(r.theme)}<br><span class="muted">${esc(st)}</span></div><div class="hact">${r.st === 'ok' ? `<button class="gn-sec" data-u="${i}" data-a="open">Revisar</button>` : ''}${r.st === 'err' ? `<button class="gn-sec" data-u="${i}" data-a="redo">Gerar de novo</button>` : ''}</div></div>`;
+  }).join('') + (pend ? `<button class="gn-go gn-ok" id="gnapproveAll" style="margin-top:12px">Aprovar todas (${pend}) e adicionar ao Hub</button>` : '');
+  $('unitList').querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', async () => {
+    const r = L[Number(b.dataset.u)];
+    if (b.dataset.a === 'open') { S.run = r.R; S.files = await buildFiles(specOf(r.R)); $('result').hidden = false; await showReview(r.R); $('result').scrollIntoView({ behavior: 'smooth' }); }
+    else { r.R = { meta: metaFor(unit(), r.c, r.theme), plan: null, material: null, slides: null, log: [] }; await runUnitItems([r]); }
+  }));
+  const ap = $('approveAll'); if (ap) ap.addEventListener('click', approveAll);
+}
+async function runUnitItems(items) {
+  busy(true); unitStop = false; $('progress').hidden = false;
+  for (const r of items) {
+    if (unitStop) break;
+    r.st = 'run'; renderUnitList(); initSteps(); setStep(3, 'wait', ''); setStep(4, 'wait', 'depois da aprovação'); setStep(5, 'wait', 'depois da aprovação');
+    note(`Gerando a Class ${r.c.n} (${items.indexOf(r) + 1} de ${items.length})…`, '');
+    try {
+      await buildRun(r.R, r.c);
+      setStep(3, 'run', 'montando…'); await buildFiles(specOf(r.R)); setStep(3, 'ok', 'pronta');
+      r.st = 'ok'; await saveLesson(r.R);
+    } catch (e) { r.st = 'err'; r.err = errMsg(e); if (e && e.code === 'cancelled') unitStop = true; if (e && (e.code === 'rate_limited' || e.code === 'not_granted')) unitStop = true; }
+    renderUnitList();
+  }
+  busy(false);
+  const ok = S.unitRuns.filter(r => r.st === 'ok').length;
+  note(unitStop ? `Parado. ${ok} de ${S.unitRuns.length} aulas prontas. Você pode revisar as prontas e gerar de novo as que faltam.` : `${ok} de ${S.unitRuns.length} aulas prontas. Revise cada uma (pré-visualização e ajustes) e aprove.`, ok === S.unitRuns.length ? 'ok' : 'warn');
+}
+async function generateUnit() {
+  if (!S.sample) { note('Abra o Hub pelo claude.ai para gerar.', 'warn'); return; }
+  const u = unit(); const themes = unitThemeSelects().map(s => s.value);
+  if (new Set(themes).size < 3) { note('Escolha 3 temas diferentes, um para cada par de aulas.', 'warn'); return; }
+  S.unitRuns = u.classes.map(c => { const theme = themes[pairOf(c.n)] || themes[2]; return { c, theme, st: 'wait', R: { meta: metaFor(u, c, theme), plan: null, material: null, slides: null, log: [] } }; });
+  $('result').hidden = true; $('retry').hidden = true;
+  renderUnitList();
+  await runUnitItems(S.unitRuns);
+}
+async function approveAll() {
+  const L = S.unitRuns.filter(r => r.st === 'ok' && !r.R.approved);
+  busy(true); const ap = $('approveAll'); if (ap) ap.disabled = true;
+  let done = 0;
+  for (const r of L) {
+    note(`Salvando a Class ${r.c.n} no Drive e na planilha…`, '');
+    try {
+      const spec = specOf(r.R); const files = await buildFiles(spec);
+      if (!r.R.drive) r.R.drive = await saveDrive(spec, files);
+      if (!r.R.sheet) { await appendSheet(spec, r.R.drive.url); r.R.sheet = true; }
+      r.R.approved = true; await recordTheme(r.R.meta); await saveLesson(r.R); done++;
+    } catch (e) { note(`Erro na Class ${r.c.n}: ${errMsg(e)}`, 'err'); break; }
+    renderUnitList();
+  }
+  busy(false); renderUnitList();
+  if (done === L.length) note(`${done} aulas aprovadas: salvas no Drive e registradas em Aulas semi-prontas.`, 'ok');
 }
 
 /* ---------------- render files ---------------- */
