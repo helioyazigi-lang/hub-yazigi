@@ -42,6 +42,7 @@ async function init() {
   $('cls').addEventListener('change', onClassChange);
   $('adjGo').addEventListener('click', adjust);
   $('approve').addEventListener('click', approve);
+  $('del').addEventListener('click', async () => { if (!S.run) return; if (!S.run.saved) { S.run = null; $('result').hidden = true; return; } if (armDelete($('del'))) await deleteDraft(S.run.saved); });
   document.querySelectorAll('#pane-gerar .gn-pvtabs button').forEach(b => b.addEventListener('click', () => { pvTab = b.dataset.pv; renderPreview(); }));
   $('theme').addEventListener('change', () => { $('themeOther').hidden = $('theme').value !== '__other'; });
   $('go').addEventListener('click', () => isAll() ? generateUnit() : generate());
@@ -87,10 +88,12 @@ function renderHistory() {
     const m = h.meta || {};
     const link = h.drive && /^https:\/\//.test(h.drive.url || '') ? `<a href="${esc(h.drive.url)}" target="_blank" rel="noopener">Pasta no Drive</a>` : '<span class="muted">sem Drive</span>';
     return `<div class="hrow"><div><b>${esc(m.book)}, Unit ${esc(m.unit)}, Class ${esc(m.cls)}</b> · ${esc(m.theme)}<br><span class="muted">${esc(m.creator)} · ${esc(new Date(h.createdAt).toLocaleString('pt-BR'))} · ${h.status === 'hub' ? 'no Hub' : 'rascunho (não aprovado)'}</span></div>
-      <div class="hact">${link}<button data-i="${i}" data-a="open">${h.status === 'hub' ? 'Ver e baixar' : 'Abrir para revisar'}</button></div></div>`;
+      <div class="hact">${link}<button data-i="${i}" data-a="open">${h.status === 'hub' ? 'Ver e baixar' : 'Abrir para revisar'}</button>${h.status === 'hub' ? '' : `<button data-i="${i}" data-a="del" class="gn-del">Excluir</button>`}</div></div>`;
   }).join('');
   $('hist').querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
-    const h = S.history[Number(b.dataset.i)]; if (!h.slides) { note('Esta aula foi salva sem o conteúdo completo.', 'warn'); return; }
+    const h = S.history[Number(b.dataset.i)];
+    if (b.dataset.a === 'del') { if (armDelete(b)) await deleteDraft(h.id); return; }
+    if (!h.slides) { note('Esta aula foi salva sem o conteúdo completo.', 'warn'); return; }
     b.disabled = true;
     try {
       S.run = { meta: h.meta, plan: h.plan, material: h.material, slides: h.slides, drive: h.drive || null, sheet: !!h.sheet, saved: h.id, approved: h.status === 'hub', log: h.log || [], createdAt: h.createdAt };
@@ -556,7 +559,7 @@ function renderUnitList() {
   $('unitList').hidden = false;
   const pend = L.filter(r => r.R && r.R.slides && !r.R.approved).length;
   $('unitList').innerHTML = '<h3 class="gn-h3">Aulas da unidade</h3>' + L.map((r, i) => {
-    const st = r.st === 'ok' ? (r.R.approved ? 'no Hub' : 'pronta para revisar') : r.st === 'run' ? 'gerando…' : r.st === 'err' ? 'erro: ' + r.err : 'na fila';
+    const st = r.st === 'ok' ? (r.R.approved ? 'no Hub' : 'pronta para revisar') : r.st === 'run' ? 'gerando…' : r.st === 'err' ? (r.err === 'excluída' ? 'rascunho excluído' : 'erro: ' + r.err) : 'na fila';
     return `<div class="gn-urow" data-st="${r.R && r.R.approved ? 'hub' : r.st}"><span class="dot"></span><div><b>Class ${r.c.n}</b> · ${esc(r.theme)}<br><span class="muted">${esc(st)}</span></div><div class="hact">${r.st === 'ok' ? `<button class="gn-sec" data-u="${i}" data-a="open">Revisar</button>` : ''}${r.st === 'err' ? `<button class="gn-sec" data-u="${i}" data-a="redo">Gerar de novo</button>` : ''}</div></div>`;
   }).join('') + (pend ? `<button class="gn-go gn-ok" id="gnapproveAll" style="margin-top:12px">Aprovar todas (${pend}) e adicionar ao Hub</button>` : '');
   $('unitList').querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', async () => {
@@ -608,6 +611,25 @@ async function approveAll() {
   }
   busy(false); renderUnitList();
   if (done === L.length) note(`${done} aulas aprovadas: salvas no Drive e registradas em Aulas semi-prontas.`, 'ok');
+}
+
+
+/* ---------------- delete drafts ---------------- */
+function armDelete(b) {
+  if (b.dataset.armed === '1') return true;
+  b.dataset.armed = '1'; const t = b.textContent; b.textContent = 'Confirmar exclusão';
+  setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = t; } }, 4000);
+  return false;
+}
+async function deleteDraft(id) {
+  const h = S.history.find(x => x.id === id);
+  if (!h || h.status === 'hub') { note('Aulas já aprovadas não podem ser excluídas por aqui.', 'warn'); return; }
+  try { await S.db.doc('genlessons/' + id).delete(); }
+  catch (e) { note('Não consegui excluir agora. Tente de novo.', 'err'); return; }
+  if (S.run && S.run.saved === id) { S.run = null; S.files = null; $('result').hidden = true; $('progress').hidden = true; }
+  if (S.unitRuns) for (const r of S.unitRuns) if (r.R && r.R.saved === id) { r.st = 'err'; r.err = 'excluída'; r.R = { meta: r.R.meta, plan: null, material: null, slides: null, log: [] }; }
+  await loadHistory(); if (S.unitRuns) renderUnitList();
+  note('Rascunho excluído. Você pode gerar essa aula de novo.', 'ok');
 }
 
 /* ---------------- render files ---------------- */
