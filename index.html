@@ -179,6 +179,7 @@ html{scroll-padding-top:150px}
   <button class="tab" role="tab" id="tab-aulas" aria-controls="pane-aulas" aria-selected="true" style="--c:var(--roxo)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14-3-.8z" fill="currentColor"/></svg><span>Aulas semi-prontas<small>Slides, planos e materiais para baixar</small></span></button>
   <button class="tab" role="tab" id="tab-temas" aria-controls="pane-temas" aria-selected="false" style="--c:#28BAD9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg><span>Temas culturais<small>Filmes, séries, livros e jogos por unidade</small></span></button>
   <button class="tab" role="tab" id="tab-boas" aria-controls="pane-boas" aria-selected="false" style="--c:#8FA21E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 18h5v1.5a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor"/></svg><span>Boas práticas<small>Textos e reflexões para a sua prática</small></span></button>
+  <button class="tab" role="tab" id="tab-gerar" aria-controls="pane-gerar" aria-selected="false" data-adm style="--c:#BDD142"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 5.6L20 9l-4.6 3.6L17 19l-5-3.2L7 19l1.6-6.4L4 9l5.8-1.4z" fill="currentColor"/></svg><span>Gerar aula<small>Plano, material e slides com o Claude</small></span></button>
 </div></nav>
 
 
@@ -414,6 +415,90 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
   <p class="bp-src">Os textos são materiais da coordenação pedagógica do Yázigi. Os resumos e as perguntas de reflexão desta página servem de porta de entrada: a leitura completa está no PDF.</p>
 </main>
 </div>
+<div id="pane-gerar" role="tabpanel" aria-labelledby="tab-gerar" hidden>
+<style>
+#pane-gerar .hero{background:var(--roxo,#5C358C)}
+.gn-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start;padding-block:22px 10px}
+@media(max-width:860px){.gn-grid{grid-template-columns:minmax(0,1fr)}}
+.gn-panel{background:light-dark(#f3eef9,#241a33);border-radius:18px;padding:20px}
+#pane-gerar label.gl{display:block;font-weight:800;color:light-dark(#5C358C,#c7b2ea);font-size:14px;margin:14px 0 6px}
+#pane-gerar select,#pane-gerar input,#pane-gerar textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px;font:inherit;font-size:16px}
+#pane-gerar textarea{min-height:76px;resize:vertical}
+#gnclsInfo{font-size:13px;color:var(--mut);margin-top:6px}
+.gn-go{margin-top:18px;width:100%;background:#BDD142;color:#2b2140;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:18px;cursor:pointer;min-height:52px;font-family:inherit}
+.gn-go:disabled{opacity:.6;cursor:wait}
+.gn-sec{background:transparent;border:1.5px solid light-dark(#5C358C,#c7b2ea);color:light-dark(#5C358C,#c7b2ea);border-radius:12px;padding:10px 16px;cursor:pointer;min-height:44px;font-weight:700;font-family:inherit}
+#gnstatus{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:light-dark(#f3eef9,#241a33);font-size:15px}
+#gnstatus:empty{display:none}
+#gnstatus[data-kind=warn]{background:light-dark(#fff6d6,#3a3214)}
+#gnstatus[data-kind=err]{background:light-dark(#fde4e4,#3d1a1a)}
+#gnstatus[data-kind=ok]{background:light-dark(#eef6cf,#26300f)}
+#gnsteps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+#gnsteps li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
+#gnsteps .dot{width:14px;height:14px;border-radius:50%;background:var(--line)}
+#gnsteps li[data-st=run] .dot{background:#28BAD9;animation:gnp 1s infinite alternate}
+#gnsteps li[data-st=ok] .dot{background:#BDD142}
+#gnsteps li[data-st=err] .dot{background:#d63c3c}
+#gnsteps .ex{font-size:13px;color:var(--mut);text-align:right}
+@keyframes gnp{to{opacity:.35}}
+#gnrTitle{margin:0;color:light-dark(#5C358C,#c7b2ea);font-size:22px;line-height:1.2}
+#gnrStages{display:flex;gap:4px;margin:14px 0;flex-wrap:wrap}
+#gnrStages .bar{min-width:110px;background:#5C358C;color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.3}
+#gnrStages .bar:nth-child(3n+2){background:#2a9dbb}#gnrStages .bar:nth-child(3n+3){background:#7d8c22}
+#gnrStages .bar b{display:block}
+#gnrFiles{display:grid;gap:8px}
+#gnrFiles .file{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);min-height:48px;font:inherit}
+#gnrFiles .file:hover{border-color:#28BAD9}
+#gnrFiles .ft{background:#BDD142;color:#2b2140;font-weight:800;font-size:12px;border-radius:8px;padding:4px 8px;flex:none}
+#pane-gerar .warn{background:light-dark(#fff6d6,#3a3214);padding:10px 12px;border-radius:10px;font-size:14px}
+#pane-gerar .muted{color:var(--mut);font-size:14px}
+#gnrAssume{font-size:14px;color:var(--mut);white-space:pre-wrap}
+.gn-empty{display:grid;place-items:center;min-height:280px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:18px;padding:24px}
+.gn-empty[hidden]{display:none}
+.gn-empty b{display:block;color:light-dark(#5C358C,#c7b2ea);font-size:20px;margin-bottom:6px}
+.gn-hist h2{font-size:24px;margin:18px 0 8px}
+.gn-hist .hrow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.gn-hist .hact{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.gn-hist .hact button{background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink);min-height:44px;font:inherit}
+</style>
+<section class="hero"><div class="wrap">
+  <h1>Gerar aula</h1>
+  <p>Escolha a aula e o tema cultural. O Claude cria o plano de aula, o material imprimível e os slides no padrão do Yázigi, salva tudo no Drive e coloca a aula em Aulas semi-prontas com o nome de quem gerou.</p>
+</div></section>
+<main class="wrap">
+<div class="gn-grid">
+<section class="gn-panel" aria-label="Escolher a aula">
+<label class="gl" for="gnbook">Livro</label><select id="gnbook"><option>Yteen 3 (12 anos · A2)</option></select>
+<label class="gl" for="gnunit">Unidade</label><select id="gnunit"></select>
+<label class="gl" for="gncls">Aula</label><select id="gncls"></select><div id="gnclsInfo"></div>
+<label class="gl" for="gntheme">Tema cultural</label><select id="gntheme"></select>
+<input id="gnthemeOther" placeholder="Digite o tema (filme, série, jogo…)" hidden style="margin-top:8px">
+<label class="gl" for="gncreator">Criador (aparece no Hub)</label><input id="gncreator" autocomplete="name">
+<label class="gl" for="gnnotes">Observações (opcional)</label><textarea id="gnnotes" placeholder="Ex.: turma agitada, prefiro jogos em pé…"></textarea>
+<button class="gn-go" id="gngo">Gerar aula</button>
+<p class="muted" style="margin:12px 0 0">A geração leva alguns minutos e usa o seu plano Claude. Pode continuar navegando no Hub enquanto isso.</p>
+</section>
+<section aria-live="polite">
+<p id="gnstatus"></p>
+<div id="gnprogress" hidden class="gn-panel">
+<ol id="gnsteps"></ol>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="gn-sec" id="gnstop" hidden>Parar</button><button class="gn-sec" id="gnretry" hidden>Continuar de onde parou</button></div>
+</div>
+<div id="gnresult" hidden class="gn-panel" style="margin-top:16px">
+<h2 id="gnrTitle"></h2><p class="muted" id="gnrSub" style="margin:4px 0 0"></p>
+<div id="gnrStages"></div>
+<div id="gnrFiles"></div>
+<div id="gnrDrive" style="margin-top:12px"></div>
+<details style="margin-top:12px"><summary>O que o Claude assumiu e o que conferir</summary><p id="gnrAssume"></p></details>
+</div>
+<div class="gn-empty" id="gnempty"><div><b>Escolha a aula e o tema</b>Plano, material e slides, nessa ordem.</div></div>
+</section>
+</div>
+<section class="gn-hist"><h2>Aulas geradas</h2><div id="gnhist"><p class="muted">Carregando…</p></div></section>
+</main>
+<script>{const p=document.getElementById('gnprogress'),e=document.getElementById('gnempty');new MutationObserver(()=>{e.hidden=!p.hidden}).observe(p,{attributes:true});}</script>
+</div>
+
 <style>
 .nt-scrim{position:fixed;inset:0;background:rgba(20,10,30,.55);z-index:20;display:none;place-items:center;padding:20px}
 .nt-scrim.on{display:grid}
@@ -1075,7 +1160,7 @@ let loaded=false;
 function load(){if(!loaded){loaded=true;window.loadTemas().catch(()=>{document.getElementById('t-out').innerHTML='<p class="empty">Não foi possível carregar as sugestões. Recarregue a página.</p>'})}}
 window.showTab=(n,hash=true)=>{
   for(const k in tabs){const on=k===n;tabs[k].setAttribute('aria-selected',on);document.getElementById('pane-'+k).hidden=!on;const st=document.getElementById(STAT[k]);if(st)st.hidden=!on}
-  if(n==='temas')load();if(n==='boas')window.loadBoas();if(n==='cfg'&&window.loadCfg)window.loadCfg();document.body.classList.toggle('cfgon',n==='cfg');
+  if(n==='temas')load();if(n==='boas')window.loadBoas();if(n==='gerar'&&window.loadGen)window.loadGen();if(n==='cfg'&&window.loadCfg)window.loadCfg();document.body.classList.toggle('cfgon',n==='cfg');
   if(hash&&!location.hash.startsWith('#obra-'))history.replaceState(null,'',n==='aulas'?location.pathname+location.search:'#'+n);
   try{localStorage.setItem('hubTab',n)}catch(e){}
 };
@@ -1083,7 +1168,7 @@ for(const k in tabs)tabs[k].addEventListener('click',()=>{window.showTab(k);scro
 document.querySelector('[role=tablist]').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const ks=Object.keys(tabs),i=ks.findIndex(k=>tabs[k].getAttribute('aria-selected')==='true'),n=ks[(i+(e.key==='ArrowRight'?1:ks.length-1))%ks.length];window.showTab(n);tabs[n].focus()}});
 let start='aulas';try{start=localStorage.getItem('hubTab')||'aulas'}catch(e){}
 if(location.hash==='#temas'||location.hash.startsWith('#obra-'))start='temas';
-if(location.hash==='#boas')start='boas';
+if(location.hash==='#boas')start='boas';if(location.hash==='#gerar')start='gerar';
 if(location.hash.startsWith('#l-'))start='aulas';
 if(!tabs[start])start='aulas';
 window.showTab(start,false);
@@ -1172,5 +1257,6 @@ document.getElementById('iosX').addEventListener('click',()=>document.getElement
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
+<script src="gen/app.js"></script>
 </body>
 </html>
