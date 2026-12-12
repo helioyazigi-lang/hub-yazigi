@@ -15,9 +15,11 @@ async function dec(path) {
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u8(j.iv) }, KEY, b64u8(j.d)));
 }
 const unitCache = {};
-async function loadUnit(n) { return unitCache[n] || (unitCache[n] = JSON.parse(new TextDecoder().decode(await dec('unit' + n + '.json')))); }
+async function loadUnit(n, pk) { pk = pk == null ? (S.data && S.data.prefix || '') : pk; const k = pk + n; return unitCache[k] || (unitCache[k] = JSON.parse(new TextDecoder().decode(await dec(pk + 'unit' + n + '.json')))); }
 const pageCache = {};
-async function pageBlob(n) { return pageCache[n] || (pageCache[n] = new Blob([await dec('sb/p' + String(n).padStart(3, '0') + '.json')], { type: 'image/jpeg' })); }
+async function pageBlob(n, pk) { pk = pk == null ? (S.pk != null ? S.pk : (S.data && S.data.prefix || '')) : pk; const k = pk + n; return pageCache[k] || (pageCache[k] = new Blob([await dec(pk + 'sb/p' + String(n).padStart(3, '0') + '.json')], { type: 'image/jpeg' })); }
+const bookOf = name => (S.books || []).find(b => b.book === name) || S.data;
+const prefixOf = name => (bookOf(name) || {}).prefix || '';
 async function fetchAny(p) {
   const m = /^sb\/p(\d{3})\.jpg$/.exec(p);
   if (m) return pageBlob(Number(m[1]));
@@ -32,8 +34,13 @@ async function init() {
     const sn = await S.db.doc('gencfg/key').get();
     if (!sn.exists) throw new Error('k');
     KEY = await crypto.subtle.importKey('raw', b64u8(sn.data().k), 'AES-GCM', false, ['decrypt']);
-    S.data = JSON.parse(new TextDecoder().decode(await dec('meta.json')));
-    S.method = S.data.method;
+    const M = JSON.parse(new TextDecoder().decode(await dec('meta.json')));
+    S.method = M.method;
+    S.books = M.books || [Object.assign({ prefix: '' }, M)];
+    S.data = S.books.find(b => b.book === 'Yteen 3') || S.books[0];
+    $('book').innerHTML = S.books.map((b, i) => `<option value="${i}">${esc(b.book)} (${esc(b.age)} anos · ${esc(b.level)})</option>`).join('');
+    $('book').value = String(S.books.indexOf(S.data));
+    $('book').addEventListener('change', () => { S.data = S.books[Number($('book').value)]; S.pk = null; fillUnits(); onClassChange(); });
   } catch (e) { note('O gerador é só da coordenação (dono do Hub no claude.ai).', 'warn'); $('go').disabled = true; return; }
   fillUnits();
   try { $('creator').value = localStorage.getItem('gen_creator') || 'Hélio'; } catch (e) { $('creator').value = 'Hélio'; }
@@ -56,7 +63,7 @@ async function init() {
 }
 function fillUnits() {
   $('unit').innerHTML = S.data.units.map(u => `<option value="${u.n}">Unit ${u.n} · ${esc(u.title)}</option>`).join('');
-  $('unit').value = '2'; fillClasses();
+  $('unit').value = String(S.data.units[0].n); fillClasses();
 }
 const unit = () => S.data.units.find(u => u.n === Number($('unit').value));
 const klass = () => unit().classes.find(c => c.n === Number($('cls').value));
@@ -108,11 +115,11 @@ function renderHistory() {
 
 /* ---------------- context for Claude ---------------- */
 function buildContext(meta, c) {
-  const D = S.data, u = unit(), U = S.U || { sb: {}, tb: {}, scripts: {} };
+  const D = bookOf(meta.book), u = D.units.find(x => x.n === meta.unit), U = S.U || { sb: {}, tb: {}, scripts: {} };
   const sb = []; for (let p = c.pages[0]; p <= c.pages[1]; p++) sb.push(`--- SB p. ${p} ---\n${U.sb[p] || ''}`);
   const tb = []; for (let p = u.tb[0]; p <= u.tb[1]; p++) tb.push(`--- TB p. ${p} ---\n${U.tb[p] || ''}`);
-  const scripts = c.sections.some(s => /Life Scenes|Hangout|Diving/.test(s)) ? [90, 91, 92, 93, 94, 95, 96].map(p => `--- SB p. ${p} (audio scripts) ---\n${U.scripts[p] || ''}`).join('\n') : '';
-  const prev = S.history.find(h => h.meta && h.meta.unit === meta.unit && h.meta.cls === meta.cls - 1 && h.plan);
+  const scripts = c.sections.some(s => /Life Scenes|Hangout|Diving/.test(s)) ? Object.keys(U.scripts || {}).map(p => `--- SB p. ${p} (audio scripts) ---\n${U.scripts[p] || ''}`).join('\n') : '';
+  const prev = S.history.find(h => h.meta && h.meta.book === meta.book && h.meta.unit === meta.unit && h.meta.cls === meta.cls - 1 && h.plan);
   const prevTxt = prev ? arr(prev.plan.stages).map(s => `${s.name}: ${s.activity}`).join('; ') : 'não disponível (escolha formatos variados)';
   return `${S.method.replace(/\{BOOK\}/g, meta.book).replace(/\{AGE\}/g, D.age).replace(/\{LEVEL\}/g, D.level)}
 
@@ -172,7 +179,7 @@ async function pageImages(c) {
   let pick = pages;
   if (pages.length > max) { pick = []; for (let i = 0; i < max; i++) pick.push(pages[Math.round(i * (pages.length - 1) / (max - 1))]); }
   const out = [];
-  for (const p of pick) { try { out.push(await fetchBlob('sb/p' + String(p).padStart(3, '0') + '.jpg')); } catch (e) {} }
+  for (const p of pick) { try { out.push(await pageBlob(p, S.data.prefix || '')); } catch (e) {} }
   return out;
 }
 
@@ -260,8 +267,8 @@ async function adjust() {
   note('Aplicando os ajustes…', '');
   const u = unit(), c = R.meta;
   try {
-    S.U = await loadUnit(c.unit);
-    const cls = S.data.units.find(x => x.n === c.unit).classes.find(x => x.n === c.cls);
+    S.U = await loadUnit(c.unit, prefixOf(c.book));
+    const cls = bookOf(c.book).units.find(x => x.n === c.unit).classes.find(x => x.n === c.cls);
     const ctxTxt = buildContext(R.meta, cls);
     for (const [key, , label, schema] of parts) {
       const idx = key === 'plan' ? 0 : key === 'material' ? 1 : 2;
@@ -293,7 +300,7 @@ async function approve() {
     if (!R.drive) { setStep(4, 'run', 'enviando…'); R.drive = await saveDrive(spec, S.files); }
     setStep(4, 'ok', R.drive.fallback ? 'pasta reserva' : 'salvo'); i = 5;
     if (!R.sheet) { setStep(5, 'run', 'registrando…'); await appendSheet(spec, R.drive.url); R.sheet = true; }
-    setStep(5, 'ok', 'aba ' + S.data.sheet_tab);
+    setStep(5, 'ok', 'aba ' + R.meta.sheetTab);
     R.approved = true;
     await recordTheme(R.meta);
     await saveLesson(R);
@@ -336,7 +343,7 @@ async function previewPdf(blob, box) {
   } catch (e) { box.innerHTML = '<p class="muted">Não consegui mostrar a prévia deste PDF aqui. Baixe o arquivo abaixo para conferir.</p>'; }
 }
 const pageURLs = {};
-async function pageURL(n) { if (!pageURLs[n]) pageURLs[n] = URL.createObjectURL(await pageBlob(n)); return pageURLs[n]; }
+async function pageURL(n) { const k = (S.pk || '') + n; if (!pageURLs[k]) pageURLs[k] = URL.createObjectURL(await pageBlob(n)); return pageURLs[k]; }
 const pc = v => (v * 100).toFixed(2) + '%';
 function at(x, y, w, h) { return `left:${pc(x / 13.333)};top:${pc(y / 7.5)};width:${pc(w / 13.333)};height:${pc(h / 7.5)}`; }
 async function slideHTML(spec) {
@@ -391,6 +398,7 @@ async function renderPreview() {
   else await previewPdf(S.files[pvTab === 'plano' ? 0 : 2].blob, box);
 }
 async function showReview(R) {
+  S.pk = prefixOf(R.meta.book);
   showFiles(specOf(R), S.files);
   $('review').hidden = !!R.approved;
   $('adjLog').innerHTML = arr(R.log).map(l => `<li>${esc(new Date(l.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))} · ${esc(l.parts.join(', '))}: ${esc(l.req)}</li>`).join('');
@@ -579,7 +587,7 @@ function onClassChange() {
 }
 async function buildRun(R, c) {
   const meta = R.meta;
-  S.U = await loadUnit(meta.unit);
+  S.U = await loadUnit(meta.unit, prefixOf(meta.book));
   const ctxTxt = buildContext(meta, c);
   const imgs = await pageImages(c);
   if (!R.plan) R.plan = await ask(ctxTxt + '\n\n=== TAREFA 1: PLANO ===\n' + SCHEMA_PLAN, imgs, 0);
@@ -684,6 +692,7 @@ async function deleteDraft(id) {
 function dataURL(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }); }
 function loadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 async function buildFiles(spec) {
+  S.pk = prefixOf(spec.meta.book);
   const cacheURL = {}, timers = {};
   const url = async p => cacheURL[p] || (cacheURL[p] = await dataURL(await fetchBlob(p)));
   for (const sl of arr(spec.slides)) if (sl && Number(sl.timer_min)) { const f = YEngine.timerFile(sl.timer_min); if (!timers[f]) timers[f] = await url(f); }
@@ -760,7 +769,7 @@ async function saveDrive(spec, files) {
   const clsTitle = `Class ${m.cls} – ${m.theme} (${m.creator}, ${new Date().toLocaleDateString('pt-BR')})`;
   let fallback = false, unitId, clsId;
   try {
-    unitId = await ensure(S.cfg.root, 'Unit ' + m.unit);
+    unitId = await ensure((bookOf(m.book) || {}).root || S.cfg.root, 'Unit ' + m.unit);
     clsId = await mkFolder(unitId, clsTitle);
   } catch (e) {
     if (e && (e.code === 'server_not_connected' || e.code === 'needs_reauth' || e.code === 'not_in_manifest')) throw e;
