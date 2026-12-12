@@ -453,6 +453,37 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 #pane-gerar .warn{background:light-dark(#fff6d6,#3a3214);padding:10px 12px;border-radius:10px;font-size:14px}
 #pane-gerar .muted{color:var(--mut);font-size:14px}
 #gnrAssume{font-size:14px;color:var(--mut);white-space:pre-wrap}
+.gn-tip{margin-top:8px;padding:10px 12px;border-radius:12px;background:light-dark(#eef6cf,#26300f);font-size:14px;line-height:1.4}
+.gn-tip b{color:light-dark(#5C358C,#c7b2ea)}
+.gn-pvtabs{display:flex;gap:6px;margin:14px 0 8px;flex-wrap:wrap}
+.gn-pvtabs button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-weight:700;cursor:pointer}
+.gn-pvtabs button[aria-selected=true]{background:#5C358C;color:#fff;border-color:#5C358C}
+.gn-pv{max-height:70vh;overflow:auto;border:1.5px solid var(--line);border-radius:14px;padding:12px;background:light-dark(#fafafa,#1a1322);display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.gn-pv>*{flex:none}
+.gn-pv canvas{width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.gn-sl{position:relative;aspect-ratio:16/9;background:#fff;color:#2B2B2B;border-radius:8px;overflow:hidden;container-type:inline-size;box-shadow:0 1px 4px rgba(0,0,0,.15);font-family:Calibri,Carlito,Arial,sans-serif}
+.gn-sl>*{position:absolute;box-sizing:border-box}
+.gn-sl .t{font-weight:700;color:#5C358C;font-size:3.1cqw;line-height:1.1}
+.gn-sl .st{color:#555;font-size:1.7cqw}
+.gn-sl .chip{background:#BDD142;color:#5C358C;font-weight:700;font-size:1.3cqw;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 1cqw}
+.gn-sl .bx{border-radius:1cqw;padding:1cqw 1.2cqw;font-size:1.8cqw;line-height:1.3;overflow:hidden}
+.gn-sl .bx b{color:#5C358C;display:block}
+.gn-sl .band{background:#5C358C;color:#fff;font-weight:700;font-size:1.8cqw;display:flex;align-items:center;justify-content:center;border-radius:1cqw;text-align:center}
+.gn-sl .ft{color:#8A7AA6;font-size:1cqw}
+.gn-sl .tm{background:#5C358C;color:#fff;font-weight:700;font-size:2.4cqw;border-radius:1.6cqw;display:flex;align-items:center;justify-content:center}
+.gn-sl img{object-fit:contain}
+.gn-sl .ins{border:.25cqw dashed #5C358C;border-radius:1cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:1.3cqw;color:#555;padding:1cqw}
+.gn-sl .ins b{color:#5C358C;font-size:1.6cqw}
+.gn-sl table{border-collapse:collapse;width:100%;font-size:1.4cqw}.gn-sl th{background:#5C358C;color:#fff;text-align:left;padding:.4cqw}.gn-sl td{padding:.4cqw;border-bottom:.15cqw solid #fff}
+.gn-sl .em{font-size:9cqw;display:flex;align-items:center;justify-content:center;gap:2cqw}
+.gn-sl.cover{background:#5C358C;color:#fff}
+.gn-h3{font-size:18px;margin:16px 0 8px;color:light-dark(#5C358C,#c7b2ea)}
+.gn-checks{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.gn-checks label{display:flex;gap:6px;align-items:center;font-weight:700}
+.gn-checks input{width:20px;height:20px;min-height:0}
+.gn-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gn-acts .gn-go{width:auto;margin-top:0;padding:12px 20px;font-size:16px}
+.gn-log{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}
 .gn-empty{display:grid;place-items:center;min-height:280px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:18px;padding:24px}
 .gn-empty[hidden]{display:none}
 .gn-empty b{display:block;color:light-dark(#5C358C,#c7b2ea);font-size:20px;margin-bottom:6px}
@@ -473,6 +504,7 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <label class="gl" for="gncls">Aula</label><select id="gncls"></select><div id="gnclsInfo"></div>
 <label class="gl" for="gntheme">Tema cultural</label><select id="gntheme"></select>
 <input id="gnthemeOther" placeholder="Digite o tema (filme, série, jogo…)" hidden style="margin-top:8px">
+<div id="gnthemeTip" class="gn-tip" hidden></div>
 <label class="gl" for="gncreator">Criador (aparece no Hub)</label><input id="gncreator" autocomplete="name">
 <label class="gl" for="gnnotes">Observações (opcional)</label><textarea id="gnnotes" placeholder="Ex.: turma agitada, prefiro jogos em pé…"></textarea>
 <button class="gn-go" id="gngo">Gerar aula</button>
@@ -487,7 +519,19 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <div id="gnresult" hidden class="gn-panel" style="margin-top:16px">
 <h2 id="gnrTitle"></h2><p class="muted" id="gnrSub" style="margin:4px 0 0"></p>
 <div id="gnrStages"></div>
+<div class="gn-pvtabs" role="tablist" aria-label="Pré-visualização">
+<button role="tab" data-pv="slides" aria-selected="true">Slides</button><button role="tab" data-pv="plano" aria-selected="false">Plano de aula</button><button role="tab" data-pv="material" aria-selected="false">Material</button>
+</div>
+<div id="gnpv" class="gn-pv"></div>
 <div id="gnrFiles"></div>
+<div id="gnreview">
+<h3 class="gn-h3">Pedir ajustes</h3>
+<textarea id="gnadj" placeholder="Ex.: troque o warm-up por um Spin the Wheel; aumente as perguntas do Find Someone Who; deixe os slides com menos texto…"></textarea>
+<div class="gn-checks"><span class="muted">Ajustar:</span>
+<label><input type="checkbox" id="gnaPlan" checked> Plano</label><label><input type="checkbox" id="gnaMat" checked> Material</label><label><input type="checkbox" id="gnaSl" checked> Slides</label></div>
+<div class="gn-acts"><button class="gn-sec" id="gnadjGo">Aplicar ajustes</button><button class="gn-go gn-ok" id="gnapprove">Aprovar e adicionar ao Hub</button></div>
+<ul id="gnadjLog" class="gn-log"></ul>
+</div>
 <div id="gnrDrive" style="margin-top:12px"></div>
 <details style="margin-top:12px"><summary>O que o Claude assumiu e o que conferir</summary><p id="gnrAssume"></p></details>
 </div>
