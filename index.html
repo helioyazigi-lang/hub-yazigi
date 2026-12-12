@@ -198,10 +198,13 @@ html{scroll-padding-top:150px}
 .hero select:disabled{opacity:.6;cursor:not-allowed}
 .hero select{min-height:44px;border-radius:10px;border:0;padding:0 12px;background:#fff;color:#241a33;font-weight:600;font-size:16px;max-width:100%}
 .clear{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;min-height:44px;font-weight:600}
+.genbtn{display:none;align-items:center;gap:8px;background:var(--verde,#BDD142);color:#2b2140;font-weight:800;border-radius:12px;padding:10px 16px;min-height:44px;text-decoration:none;margin:0 0 14px}
+body.adm .genbtn{display:inline-flex}
 </style>
 <section class="hero"><div class="wrap">
   <h1>Aulas semi-prontas</h1>
   <p>Slides, planos de aula, materiais e revisões de todos os programas. Toque no ícone de download para baixar o arquivo na hora; os materiais do Canva abrem no Canva.</p>
+  <a class="genbtn" href="https://claude.ai/artifact/5vZBQ7kriUfCAC9bSwsJ3s" target="_blank" rel="noopener">+ Gerar aula com o Claude</a>
   <label class="search"><span hidden>Buscar</span>
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="#5C358C" stroke-width="2.5" fill="none"/><path d="M15.5 15.5 21 21" stroke="#5C358C" stroke-width="2.5" stroke-linecap="round"/></svg>
     <input id="q" type="search" placeholder="Busque livro, unidade, aula ou professor (ex.: Yteen 6 Unit 2, Hangout, David)…" autocomplete="off">
