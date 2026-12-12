@@ -457,7 +457,7 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 .gn-tip b{color:light-dark(#5C358C,#c7b2ea)}
 .gn-pvtabs{display:flex;gap:6px;margin:14px 0 8px;flex-wrap:wrap}
 .gn-pvtabs button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-weight:700;cursor:pointer}
-.gn-pvtabs button[aria-selected=true]{background:#5C358C;color:#fff;border-color:#5C358C}
+.gn-pvtabs button[aria-pressed=true]{background:#5C358C;color:#fff;border-color:#5C358C}
 .gn-pv{max-height:70vh;overflow:auto;border:1.5px solid var(--line);border-radius:14px;padding:12px;background:light-dark(#fafafa,#1a1322);display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
 .gn-pv>*{flex:none}
 .gn-pv canvas{width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -519,8 +519,8 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <div id="gnresult" hidden class="gn-panel" style="margin-top:16px">
 <h2 id="gnrTitle"></h2><p class="muted" id="gnrSub" style="margin:4px 0 0"></p>
 <div id="gnrStages"></div>
-<div class="gn-pvtabs" role="tablist" aria-label="Pré-visualização">
-<button role="tab" data-pv="slides" aria-selected="true">Slides</button><button role="tab" data-pv="plano" aria-selected="false">Plano de aula</button><button role="tab" data-pv="material" aria-selected="false">Material</button>
+<div class="gn-pvtabs" role="group" aria-label="Pré-visualização">
+<button data-pv="slides" aria-pressed="true">Slides</button><button data-pv="plano" aria-pressed="false">Plano de aula</button><button data-pv="material" aria-pressed="false">Material</button>
 </div>
 <div id="gnpv" class="gn-pv"></div>
 <div id="gnrFiles"></div>

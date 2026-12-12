@@ -382,7 +382,7 @@ async function slideHTML(spec) {
 let pvTab = 'slides';
 async function renderPreview() {
   const box = $('pv'); if (!S.run) return;
-  document.querySelectorAll('#pane-gerar .gn-pvtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pv === pvTab)));
+  document.querySelectorAll('#pane-gerar .gn-pvtabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pv === pvTab)));
   if (pvTab === 'slides') { box.innerHTML = '<p class="muted">Montando a prévia dos slides…</p>'; box.innerHTML = await slideHTML(specOf(S.run)); }
   else await previewPdf(S.files[pvTab === 'plano' ? 0 : 2].blob, box);
 }
