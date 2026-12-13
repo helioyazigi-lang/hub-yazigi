@@ -433,6 +433,10 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 #gnstatus[data-kind=warn]{background:light-dark(#fff6d6,#3a3214)}
 #gnstatus[data-kind=err]{background:light-dark(#fde4e4,#3d1a1a)}
 #gnstatus[data-kind=ok]{background:light-dark(#eef6cf,#26300f)}
+#pane-gerar .gn-drive{margin-top:18px;padding-top:14px;border-top:1.5px solid var(--line)}
+#pane-gerar .gn-drive input{width:100%;min-height:46px;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:inherit;margin:4px 0 10px}
+#pane-gerar .gn-lbl{display:block;font-weight:700;margin-top:12px}
+#pane-gerar .gn-stepsTxt{margin:4px 0 10px;padding-left:20px}
 #gnsteps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
 #gnsteps li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
 #gnsteps .dot{width:14px;height:14px;border-radius:50%;background:var(--line)}
@@ -536,8 +540,17 @@ button.tema:hover{background:light-dark(#d6f1f8,#1b3b47)}
 <textarea id="gnadj" placeholder="Ex.: troque o warm-up por um Spin the Wheel; aumente as perguntas do Find Someone Who; deixe os slides com menos texto…"></textarea>
 <div class="gn-checks"><span class="muted">Ajustar:</span>
 <label><input type="checkbox" id="gnaPlan" checked> Plano</label><label><input type="checkbox" id="gnaMat" checked> Material</label><label><input type="checkbox" id="gnaSl" checked> Slides</label></div>
-<div class="gn-acts"><button class="gn-sec" id="gnadjGo">Aplicar ajustes</button><button class="gn-go gn-ok" id="gnapprove">Aprovar e adicionar ao Hub</button><button class="gn-sec gn-del" id="gndel">Excluir este rascunho</button></div>
+<div class="gn-acts"><button class="gn-sec" id="gnadjGo">Aplicar ajustes</button><button class="gn-sec gn-del" id="gndel">Excluir este rascunho</button></div>
 <ul id="gnadjLog" class="gn-log"></ul>
+<div class="gn-drive">
+<h3 class="gn-h3">Salvar e registrar</h3>
+<ol class="muted gn-stepsTxt"><li>Baixe os 3 arquivos.</li><li>Coloque-os na pasta da aula no Drive (Hub de Aulas › livro › unidade).</li><li>Cole o link da pasta aqui e registre.</li></ol>
+<button class="gn-sec" id="gndlAll" type="button">Baixar os 3 arquivos</button>
+<label class="gn-lbl" for="gnlink">Link da pasta no Drive</label>
+<input id="gnlink" type="url" inputmode="url" placeholder="https://drive.google.com/drive/folders/...">
+<div class="gn-acts"><button class="gn-go gn-ok" id="gnapprove">Registrar na planilha e no Hub</button></div>
+</div>
+
 </div>
 <div id="gnrDrive" style="margin-top:12px"></div>
 <details style="margin-top:12px"><summary>O que o Claude assumiu e o que conferir</summary><p id="gnrAssume"></p></details>

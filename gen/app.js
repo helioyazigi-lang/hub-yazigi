@@ -49,6 +49,7 @@ async function init() {
   $('cls').addEventListener('change', onClassChange);
   $('adjGo').addEventListener('click', adjust);
   $('approve').addEventListener('click', approve);
+  $('dlAll').addEventListener('click', () => downloadAll(S.files));
   $('del').addEventListener('click', async () => { if (!S.run) return; if (!S.run.saved) { S.run = null; $('result').hidden = true; return; } if (armDelete($('del'))) await deleteDraft(S.run.saved); });
   document.querySelectorAll('#pane-gerar .gn-pvtabs button').forEach(b => b.addEventListener('click', () => { pvTab = b.dataset.pv; renderPreview(); }));
   $('theme').addEventListener('change', () => { $('themeOther').hidden = $('theme').value !== '__other'; });
@@ -184,7 +185,7 @@ async function pageImages(c) {
 }
 
 /* ---------------- generation ---------------- */
-const STEPS = ['Plano de aula', 'Material', 'Slides', 'Arquivos e prévia', 'Google Drive', 'Planilha do Hub'];
+const STEPS = ['Plano de aula', 'Material', 'Slides', 'Arquivos e prévia', 'Link do Drive', 'Planilha do Hub'];
 function setStep(i, st, extra) {
   const li = $('steps').children[i]; if (!li) return;
   li.dataset.st = st; li.querySelector('.ex').textContent = extra || '';
@@ -291,30 +292,41 @@ async function adjust() {
   } catch (e) { note(errMsg(e), 'err'); }
   finally { busy(false); }
 }
+const DRIVE_RE = /^https:\/\/(drive|docs)\.google\.com\/\S+$/;
+async function downloadAll(files) {
+  if (!files) return;
+  if (!S.dl) { note('Download indisponível nesta visualização.', 'warn'); return; }
+  for (const f of files) {
+    try { await S.dl.save({ filename: f.name, data: f.blob }); }
+    catch (e) { if (e && e.code === 'cancelled') return; note('Download recusado ou indisponível.', 'warn'); return; }
+  }
+}
 async function approve() {
   const R = S.run; if (!R || !S.files) return;
+  const link = $('link').value.trim();
+  if (!DRIVE_RE.test(link)) { note('Cole o link da pasta (ou do arquivo) no Drive antes de registrar. Ele começa com https://drive.google.com/', 'warn'); $('link').focus(); return; }
   busy(true); $('progress').hidden = false;
   let i = 4;
   try {
     const spec = specOf(R);
-    if (!R.drive) { setStep(4, 'run', 'enviando…'); R.drive = await saveDrive(spec, S.files, R); }
-    setStep(4, 'ok', R.drive.fallback ? 'pasta reserva' : 'salvo'); i = 5;
+    if (!R.drive || R.drive.url !== link) { R.drive = { url: link, manual: true }; R.sheet = false; }
+    setStep(4, 'ok', 'informado'); i = 5;
     if (!R.sheet) { setStep(5, 'run', 'registrando…'); await appendSheet(spec, R.drive.url); R.sheet = true; }
     setStep(5, 'ok', 'aba ' + R.meta.sheetTab);
-    R.approved = true;
+    R.approved = true; R.hubSync = false;
     await recordTheme(R.meta);
     await saveLesson(R);
     showFiles(spec, S.files);
     $('review').hidden = true;
-    note(R.drive.fallback ? 'Aula aprovada e salva na pasta reserva "Aulas geradas pelo Hub". Veja o aviso abaixo.' : 'Aula aprovada: salva no Drive e registrada em Aulas semi-prontas.', R.drive.fallback ? 'warn' : 'ok');
+    note('Aula registrada na planilha (aba ' + R.meta.sheetTab + '). Ela aparece em Aulas semi-prontas na próxima atualização do Hub.', 'ok');
     fillThemes(); if (S.unitRuns) renderUnitList();
-  } catch (e) { setStep(i, 'err', errMsg(e)); note(errMsg(e) + ' Clique em Aprovar de novo para tentar.', 'err'); }
+  } catch (e) { setStep(i, 'err', errMsg(e)); note(errMsg(e) + ' Clique em Registrar de novo para tentar.', 'err'); }
   finally { busy(false); }
 }
 async function saveLesson(R) {
   if (!S.db) return;
   const id = R.saved || ('L' + Date.now());
-  const doc = { meta: R.meta, plan: R.plan, material: R.material, slides: R.slides, drive: R.drive || null, sheet: !!R.sheet, status: R.approved ? 'hub' : 'rascunho', log: R.log || [], createdAt: R.createdAt || (R.createdAt = Date.now()) };
+  const doc = { meta: R.meta, plan: R.plan, material: R.material, slides: R.slides, drive: R.drive || null, sheet: !!R.sheet, hubSync: R.hubSync === true, status: R.approved ? 'hub' : 'rascunho', log: R.log || [], createdAt: R.createdAt || (R.createdAt = Date.now()) };
   try { await S.db.doc('genlessons/' + id).set(JSON.parse(JSON.stringify(doc))); R.saved = id; }
   catch (e) { try { await S.db.doc('genlessons/' + id).set({ meta: R.meta, plan: { stages: arr(R.plan.stages).map(s => ({ name: s.name, activity: s.activity })) }, drive: R.drive || null, sheet: !!R.sheet, status: doc.status, createdAt: doc.createdAt }); R.saved = id; } catch (e2) {} }
   await loadHistory();
@@ -617,7 +629,7 @@ function renderUnitList() {
   $('unitList').innerHTML = '<h3 class="gn-h3">Aulas da unidade</h3>' + L.map((r, i) => {
     const st = r.st === 'ok' ? (r.R.approved ? 'no Hub' : 'pronta para revisar') : r.st === 'run' ? 'gerando…' : r.st === 'err' ? (r.err === 'excluída' ? 'rascunho excluído' : 'erro: ' + r.err) : 'na fila';
     return `<div class="gn-urow" data-st="${r.R && r.R.approved ? 'hub' : r.st}"><span class="dot"></span><div><b>Class ${r.c.n}</b> · ${esc(r.theme)}<br><span class="muted">${esc(st)}</span></div><div class="hact">${r.st === 'ok' ? `<button class="gn-sec" data-u="${i}" data-a="open">Revisar</button>` : ''}${r.st === 'err' ? `<button class="gn-sec" data-u="${i}" data-a="redo">Gerar de novo</button>` : ''}</div></div>`;
-  }).join('') + (pend ? `<button class="gn-go gn-ok" id="gnapproveAll" style="margin-top:12px">Aprovar todas (${pend}) e adicionar ao Hub</button>` : '');
+  }).join('') + (pend ? `<div class="gn-drive" style="margin-top:12px"><p class="muted" style="margin:0 0 8px">Em cada aula, use Revisar para baixar os 3 arquivos. Coloque tudo na pasta da unidade no Drive e cole o link aqui.</p><label class="gn-lbl" for="gnunitLink">Link da pasta da unidade no Drive</label><input id="gnunitLink" type="url" inputmode="url" placeholder="https://drive.google.com/drive/folders/..."></div><button class="gn-go gn-ok" id="gnapproveAll" style="margin-top:12px">Registrar todas (${pend}) na planilha e no Hub</button>` : '');
   $('unitList').querySelectorAll('button[data-u]').forEach(b => b.addEventListener('click', async () => {
     const r = L[Number(b.dataset.u)];
     if (b.dataset.a === 'open') { S.run = r.R; S.files = await buildFiles(specOf(r.R)); $('result').hidden = false; await showReview(r.R); $('result').scrollIntoView({ behavior: 'smooth' }); }
@@ -653,22 +665,23 @@ async function generateUnit() {
 }
 async function approveAll() {
   const L = S.unitRuns.filter(r => r.st === 'ok' && !r.R.approved);
+  const link = ($('unitLink') && $('unitLink').value.trim()) || '';
+  if (!DRIVE_RE.test(link)) { note('Cole o link da pasta da unidade no Drive antes de registrar.', 'warn'); if ($('unitLink')) $('unitLink').focus(); return; }
   busy(true); const ap = $('approveAll'); if (ap) ap.disabled = true;
   let done = 0;
   for (const r of L) {
-    note(`Salvando a Class ${r.c.n} no Drive e na planilha…`, '');
+    note(`Registrando a Class ${r.c.n} na planilha…`, '');
     try {
-      const spec = specOf(r.R); const files = await buildFiles(spec);
-      if (!r.R.drive) r.R.drive = await saveDrive(spec, files, r.R);
+      const spec = specOf(r.R);
+      if (!r.R.drive || r.R.drive.url !== link) { r.R.drive = { url: link, manual: true }; r.R.sheet = false; }
       if (!r.R.sheet) { await appendSheet(spec, r.R.drive.url); r.R.sheet = true; }
-      r.R.approved = true; await recordTheme(r.R.meta); await saveLesson(r.R); done++;
+      r.R.approved = true; r.R.hubSync = false; await recordTheme(r.R.meta); await saveLesson(r.R); done++;
     } catch (e) { note(`Erro na Class ${r.c.n}: ${errMsg(e)}`, 'err'); break; }
     renderUnitList();
   }
   busy(false); renderUnitList();
-  if (done === L.length) note(`${done} aulas aprovadas: salvas no Drive e registradas em Aulas semi-prontas.`, 'ok');
+  if (done === L.length) note(`${done} aulas registradas na planilha. Elas aparecem em Aulas semi-prontas na próxima atualização do Hub.`, 'ok');
 }
-
 
 /* ---------------- delete drafts ---------------- */
 function armDelete(b) {
