@@ -297,7 +297,7 @@ async function approve() {
   let i = 4;
   try {
     const spec = specOf(R);
-    if (!R.drive) { setStep(4, 'run', 'enviando…'); R.drive = await saveDrive(spec, S.files); }
+    if (!R.drive) { setStep(4, 'run', 'enviando…'); R.drive = await saveDrive(spec, S.files, R); }
     setStep(4, 'ok', R.drive.fallback ? 'pasta reserva' : 'salvo'); i = 5;
     if (!R.sheet) { setStep(5, 'run', 'registrando…'); await appendSheet(spec, R.drive.url); R.sheet = true; }
     setStep(5, 'ok', 'aba ' + R.meta.sheetTab);
@@ -659,7 +659,7 @@ async function approveAll() {
     note(`Salvando a Class ${r.c.n} no Drive e na planilha…`, '');
     try {
       const spec = specOf(r.R); const files = await buildFiles(spec);
-      if (!r.R.drive) r.R.drive = await saveDrive(spec, files);
+      if (!r.R.drive) r.R.drive = await saveDrive(spec, files, r.R);
       if (!r.R.sheet) { await appendSheet(spec, r.R.drive.url); r.R.sheet = true; }
       r.R.approved = true; await recordTheme(r.R.meta); await saveLesson(r.R); done++;
     } catch (e) { note(`Erro na Class ${r.c.n}: ${errMsg(e)}`, 'err'); break; }
@@ -763,26 +763,39 @@ async function mkFolder(parent, title) {
 }
 async function ensure(parent, title) { return (await findFolder(parent, title)) || mkFolder(parent, title); }
 function b64(blob) { return dataURL(blob).then(u => u.slice(u.indexOf(',') + 1)); }
-async function saveDrive(spec, files) {
+async function saveDrive(spec, files, host) {
   if (!S.mcp) throw new Error('Conectores indisponíveis nesta visualização.');
   const m = spec.meta;
   const clsTitle = `Class ${m.cls} – ${m.theme} (${m.creator}, ${new Date().toLocaleDateString('pt-BR')})`;
-  let fallback = false, unitId, clsId;
-  try {
-    unitId = await ensure((bookOf(m.book) || {}).root || S.cfg.root, 'Unit ' + m.unit);
-    clsId = await mkFolder(unitId, clsTitle);
-  } catch (e) {
-    if (e && (e.code === 'server_not_connected' || e.code === 'needs_reauth' || e.code === 'not_in_manifest')) throw e;
-    fallback = true;
-    const bookId = await ensure(S.cfg.fallback, m.book);
-    unitId = await ensure(bookId, 'Unit ' + m.unit);
-    clsId = await mkFolder(unitId, clsTitle);
+  const H = host || spec; const D = H._drive || (H._drive = { done: {} });
+  let fallback = !!D.fallback, unitId, clsId = D.clsId;
+  if (!clsId) {
+    try {
+      unitId = await ensure((bookOf(m.book) || {}).root || S.cfg.root, 'Unit ' + m.unit);
+      clsId = await mkFolder(unitId, clsTitle);
+    } catch (e) {
+      if (e && (e.code === 'server_not_connected' || e.code === 'needs_reauth' || e.code === 'not_in_manifest')) throw e;
+      fallback = true;
+      const bookId = await ensure(S.cfg.fallback, m.book);
+      unitId = await ensure(bookId, 'Unit ' + m.unit);
+      clsId = await mkFolder(unitId, clsTitle);
+    }
+    D.clsId = clsId; D.fallback = fallback;
   }
   let fileArgs = false; try { fileArgs = !!(await S.mcp.listTools()).fileArgs; } catch (e) {}
+  // O envio de arquivo ($file) do conector só aceita pptx/docx/xlsx; PDF vai em base64.
+  const FILE_OK = /presentationml|wordprocessingml|spreadsheetml/;
   for (const f of files) {
+    if (D.done[f.name]) continue;
     const ext = f.kind === 'slides' ? 'pptx' : 'pdf';
-    const content = fileArgs ? { $file: { data: f.blob, name: f.kind + '.' + ext, type: f.mime } } : await b64(f.blob);
-    await tool('Google Drive', 'create_file', { title: f.name, parentId: clsId, base64Content: content, contentMimeType: f.mime, disableConversionToGoogleType: true });
+    const args = c => ({ title: f.name, parentId: clsId, base64Content: c, contentMimeType: f.mime, disableConversionToGoogleType: true });
+    if (fileArgs && FILE_OK.test(f.mime)) {
+      try { await tool('Google Drive', 'create_file', args({ $file: { data: f.blob, name: f.kind + '.' + ext, type: f.mime } })); }
+      catch (e) { if (e && (e.code === 'server_not_connected' || e.code === 'needs_reauth')) throw e; await tool('Google Drive', 'create_file', args(await b64(f.blob))); }
+    } else {
+      await tool('Google Drive', 'create_file', args(await b64(f.blob)));
+    }
+    D.done[f.name] = true;
   }
   return { url: 'https://drive.google.com/drive/folders/' + clsId, id: clsId, fallback };
 }
