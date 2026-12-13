@@ -724,8 +724,26 @@ async function buildFiles(spec) {
   };
   const base = YEngine.fileBase(spec.meta);
   const sl = await YEngine.renderSlides(spec, ctx);
-  const pl = await YEngine.renderPlan(spec, ctx);
-  const mt = await YEngine.renderMaterial(spec, ctx);
+  // O conector do Drive recebe PDF só em base64, com limite de 1 MiB por envio:
+  // cada PDF precisa ficar abaixo de ~680 KB. Se passar, refaz com as páginas do livro menores.
+  const MAXPDF = 680 * 1024;
+  const shrink = async (p, W, Q) => {
+    const im = await loadImg(await url(p)); const r = Math.min(1, W / im.naturalWidth);
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * r); cv.height = Math.round(im.naturalHeight * r);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', Q)); return new Uint8Array(await b.arrayBuffer());
+  };
+  const fitPdf = async render => {
+    let out = await render(ctx);
+    for (const [W, Q] of [[820, 0.7], [640, 0.6], [500, 0.5], [380, 0.45]]) {
+      if (out.data.length <= MAXPDF) break;
+      const c2 = Object.assign({}, ctx, { bytes: async p => /^sb\//.test(p) ? shrink(p, W, Q).catch(() => null) : ctx.bytes(p) });
+      out = await render(c2);
+    }
+    return out;
+  };
+  const pl = await fitPdf(c => YEngine.renderPlan(spec, c));
+  const mt = await fitPdf(c => YEngine.renderMaterial(spec, c));
   return [
     { kind: 'plano', name: base + ', plano de aula.pdf', blob: new Blob([pl.data], { type: 'application/pdf' }), mime: 'application/pdf' },
     { kind: 'slides', name: base + ', slides.pptx', blob: sl.data, mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
