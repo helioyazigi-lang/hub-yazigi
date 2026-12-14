@@ -156,6 +156,10 @@ textarea{width:100%;min-height:120px;font-size:13px}
 </div>
 <div class="box res" id="gRes"><h2>Resultado</h2><p class="note">Clique em “Gerar grade” para ver a proposta antes de aplicar.</p></div>
 </div>
+<div class="box" style="margin-top:24px"><h2>Importar disponibilidade do semestre anterior</h2><p class="note" id="imNote">Copia a disponibilidade que cada professor tinha no semestre anterior para o semestre selecionado. O professor é reconhecido pelo cadastro ou pelo nome.</p>
+<label class="ck"><input type="checkbox" id="imOver">Substituir também a disponibilidade de quem já marcou neste semestre</label>
+<label class="ck"><input type="checkbox" id="imAdd">Incluir os professores que existem só no semestre anterior</label>
+<div class="bar" style="margin-top:10px"><button class="btn" id="imGo">Importar disponibilidade</button><span class="note" id="imMsg"></span></div></div>
 <div class="box" style="margin-top:24px"><h2>Limpar professores das turmas</h2><p class="note">Tira o professor de todas as turmas do semestre selecionado, deixando a grade pronta para ser montada de novo. As turmas, os professores e a disponibilidade continuam cadastrados.</p>
 <label class="ck"><input type="checkbox" id="clKeep" checked>Manter as turmas fixas (VIPs, por exemplo)</label>
 <div class="bar" style="margin-top:10px"><button class="btn danger" id="clGo">Limpar professores</button><span class="note" id="clMsg"></span></div></div>
@@ -566,6 +570,26 @@ async function applyProp(){if(!proposal)return;const{changes,drop}=proposal;prop
   await putBatch(items);
   toast('Grade aplicada: '+changes.length+' mudança(s).');location.hash='#grade'}
 $('#gRun').onclick=()=>{if(!ready)return toast('Aguarde os dados carregarem.');generate()};
+
+$('#imGo').onclick=async e=>{const pv=prevSem();if(!pv)return toast('Não há semestre anterior a '+semObj().nome+'.');
+  const over=$('#imOver').checked,add=$('#imAdd').checked;const OP=grab(colPath('professores',pv)+'/');
+  const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const byName={};for(const[k,t]of Object.entries(P))byName[norm(t.nome)]=k;
+  const temDisp=d=>d&&Object.values(d).some(v=>v&&v.length);
+  const items=[];let nAt=0,nNovo=0,nPula=0;
+  for(const[k,t]of Object.entries(OP)){if(!temDisp(t.disp))continue;
+    const cur=P[k]?k:byName[norm(t.nome)];
+    if(cur){if(temDisp(P[cur].disp)&&!over){nPula++;continue}
+      items.push({path:colPath('professores')+'/'+cur,data:{...P[cur],disp:JSON.parse(JSON.stringify(t.disp))}});nAt++}
+    else if(add){items.push({path:colPath('professores')+'/'+k,data:JSON.parse(JSON.stringify(t))});nNovo++}}
+  if(!items.length)return toast(nPula?'Todos já têm disponibilidade neste semestre. Marque “Substituir também…” para sobrescrever.':'Nada para importar de '+pv.nome+'.');
+  const btn=e.target;if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Confirmar: importar de '+pv.nome+' para '+semObj().nome;
+    $('#imMsg').textContent=nAt+' professor(es) atualizado(s)'+(nNovo?', '+nNovo+' incluído(s)':'')+(nPula?', '+nPula+' mantido(s)':'')+'. Clique de novo para confirmar.';
+    setTimeout(()=>{if(btn.dataset.ok){delete btn.dataset.ok;btn.textContent='Importar disponibilidade';$('#imMsg').textContent=''}},10000);return}
+  delete btn.dataset.ok;btn.disabled=true;$('#imMsg').textContent='Importando…';
+  await putBatch(items);
+  btn.disabled=false;btn.textContent='Importar disponibilidade';$('#imMsg').textContent='';
+  toast('Disponibilidade importada de '+pv.nome+': '+nAt+' atualizado(s)'+(nNovo?', '+nNovo+' incluído(s)':'')+'.')};
 
 $('#clGo').onclick=async e=>{const keep=$('#clKeep').checked;
   const alvo=Object.entries(C).filter(([,c])=>c.professor&&!(keep&&c.fixo));
