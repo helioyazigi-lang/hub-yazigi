@@ -161,6 +161,8 @@ textarea{width:100%;min-height:120px;font-size:13px}
 <label class="ck"><input type="checkbox" id="imOver">Substituir também a disponibilidade de quem já marcou neste semestre</label>
 <label class="ck"><input type="checkbox" id="imAdd">Incluir os professores que existem só no semestre anterior</label>
 <div class="bar" style="margin-top:10px"><button class="btn" id="imGo">Importar disponibilidade</button><span class="note" id="imMsg"></span></div></div>
+<div class="box" style="margin-top:24px"><h2>Importar quantidade de turmas do semestre anterior</h2><p class="note">Define o máximo de turmas de cada professor no semestre selecionado igual ao número de turmas (VIPs incluídos) que ele teve no semestre anterior. Quem não deu aula no semestre anterior mantém o máximo atual. A geração da grade respeita esse máximo.</p>
+<div class="bar" style="margin-top:10px"><button class="btn" id="qtGo">Importar quantidade de turmas</button><span class="note" id="qtMsg"></span></div></div>
 <div class="box" style="margin-top:24px"><h2>Limpar professores das turmas</h2><p class="note">Tira o professor de todas as turmas do semestre selecionado, deixando a grade pronta para ser montada de novo. As turmas, os professores e a disponibilidade continuam cadastrados.</p>
 <label class="ck"><input type="checkbox" id="clKeep" checked>Manter as turmas fixas (VIPs, por exemplo)</label>
 <div class="bar" style="margin-top:10px"><button class="btn danger" id="clGo">Limpar professores</button><span class="note" id="clMsg"></span></div></div>
@@ -601,6 +603,23 @@ $('#imGo').onclick=async e=>{const pv=prevSem();if(!pv)return toast('Não há se
   await putBatch(items);
   btn.disabled=false;btn.textContent='Importar disponibilidade';$('#imMsg').textContent='';
   toast('Disponibilidade importada de '+pv.nome+': '+nAt+' atualizado(s)'+(nNovo?', '+nNovo+' incluído(s)':'')+'.')};
+
+$('#qtGo').onclick=async e=>{const pv=prevSem();if(!pv)return toast('Não há semestre anterior a '+semObj().nome+'.');
+  const OP=grab(colPath('professores',pv)+'/'),OC=grab(colPath('turmas',pv)+'/');
+  const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const byName={};for(const[k,t]of Object.entries(P))byName[norm(t.nome)]=k;
+  const n={};for(const c of Object.values(OC))if(c.professor&&OP[c.professor])n[c.professor]=(n[c.professor]||0)+1;
+  const items=[],lista=[];
+  for(const[k,q]of Object.entries(n)){const cur=P[k]?k:byName[norm(OP[k].nome)];if(!cur||tmax(P[cur])===q)continue;
+    items.push({path:colPath('professores')+'/'+cur,data:{...P[cur],max:q}});lista.push(P[cur].nome+': '+tmax(P[cur])+' → '+q)}
+  if(!items.length)return toast('Os máximos de turmas já estão iguais aos de '+pv.nome+'.');
+  const btn=e.target;if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Confirmar: importar de '+pv.nome+' para '+semObj().nome;
+    $('#qtMsg').textContent=lista.join(' · ')+'. Clique de novo para confirmar.';
+    setTimeout(()=>{if(btn.dataset.ok){delete btn.dataset.ok;btn.textContent='Importar quantidade de turmas';$('#qtMsg').textContent=''}},15000);return}
+  delete btn.dataset.ok;btn.disabled=true;$('#qtMsg').textContent='Importando…';
+  await putBatch(items);
+  btn.disabled=false;btn.textContent='Importar quantidade de turmas';$('#qtMsg').textContent='';
+  toast('Quantidade de turmas importada de '+pv.nome+' para '+items.length+' professor(es).')};
 
 $('#clGo').onclick=async e=>{const keep=$('#clKeep').checked;
   const alvo=Object.entries(C).filter(([,c])=>c.professor&&!(keep&&c.fixo));
