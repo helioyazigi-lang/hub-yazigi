@@ -154,7 +154,7 @@ body.in #gate{display:none}
 .top .stats strong{color:#5C358C}
 </style>
 <header class="top"><div class="wrap">
-  <div class="stats"><button type="button" class="credb" id="credB" aria-label="Créditos"><i aria-hidden="true">🪙</i><span>10</span></button><button type="button" class="bell" id="bell" aria-label="Notificações" title="Notificações"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><i id="bellN" hidden></i></button><span id="stats">Carregando materiais…</span><span id="t-stats" hidden></span><span id="b-stats" hidden></span><span id="c-stats" hidden>Área da coordenação</span><span class="who"><span id="whoN"></span><button class="inst" type="button" data-inst>Instalar app</button><button type="button" id="logout">Sair</button></span></div>
+  <div class="stats"><button type="button" class="bell" id="bell" aria-label="Notificações" title="Notificações"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><i id="bellN" hidden></i></button><span id="stats">Carregando materiais…</span><span id="t-stats" hidden></span><span id="b-stats" hidden></span><span id="c-stats" hidden>Área da coordenação</span><span class="who"><span id="whoN"></span><button class="inst" type="button" data-inst>Instalar app</button><button type="button" id="logout">Sair</button></span></div>
 </div></header>
 
 <style>
@@ -691,19 +691,7 @@ main.wrap{padding-bottom:84px}
 .ntc[hidden]{display:none}
 .ntc{margin:0;display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px}
 </style>
-<div class="cp" id="credP" role="dialog" aria-modal="true" aria-labelledby="credT"><div class="cpb">
-  <div class="cph"><small id="credT">Seus créditos</small><b id="credN">10</b><p id="credS">créditos disponíveis</p><button type="button" id="credX" aria-label="Fechar">×</button></div>
-  <div class="cpi">
-    <h3>Como funciona</h3>
-    <ul class="cpw">
-      <li>📥 Baixar um material ou abrir um link do Canva<em class="m">−1</em></li>
-      <li>📚 Ler um texto de Boas práticas (1 vez por semana cada)<em class="p">+15</em></li>
-      <li>📤 Enviar um material, reflexão ou sugestão de tema aprovado pela coordenação<em class="p">+5</em></li>
-    </ul>
-    <h3>Últimas movimentações</h3>
-    <ul class="cph2" id="credH"></ul>
-  </div>
-</div></div>
+
 <div class="ctoast" id="ctoast" role="status" aria-live="polite"></div>
 <style>
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 68px);z-index:8;width:52px;height:52px;border-radius:50%;border:2px solid var(--roxo);background:var(--bg);color:var(--lk);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(36,26,51,.25);opacity:0;translate:0 12px;pointer-events:none;transition:opacity .2s,translate .2s}
@@ -991,7 +979,7 @@ function card(r){return `<article class="bp" id="bp-${r.id}" style="--cc:${col(r
  <div class="top2"><span class="n">${r.n}</span><span>${esc(r.cat)}</span>·<span>${r.min} min de leitura</span>${r.cat==='Roteiros de aula'?'<span class="gd">★ Essencial</span>':''}${r.ob?'<span class="ob">Leitura obrigatória</span>':''}</div>
  <h3>${esc(r.t)}</h3><p>${esc(r.s)}</p>
  <details><summary>Ideias-chave e reflexão</summary><ul>${r.k.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="rf"><b>Para refletir</b>${esc(r.r)}</div></details>
- <div class="acts"><a class="btn" href="${VW(r.id)}" target="_blank" rel="noopener" data-read="${esc(r.id)}" data-title="${esc(r.t)}">Ler o texto ↗ <small style="opacity:.85">+15</small></a><a class="btn alt" href="${DL(r.id)}" target="_blank" rel="noopener">Baixar PDF</a></div></article>`}
+ <div class="acts"><a class="btn" href="${VW(r.id)}" target="_blank" rel="noopener">Ler o texto ↗</a><a class="btn alt" href="${DL(r.id)}" target="_blank" rel="noopener">Baixar PDF</a></div></article>`}
 function render(){
   const w=norm(S.q).split(/\s+/).filter(Boolean);
   const rows=D.filter(r=>(!S.cat||r.cat===S.cat)&&(!S.ob||r.ob)&&w.every(x=>r._n.includes(x)));
@@ -1019,48 +1007,7 @@ window.loadBoas=()=>{if(loaded)return;loaded=true;fetch('boas.json').then(r=>r.j
 }
 </script>
 
-<script type="text/x-app">
-{
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const adm=()=>document.body.classList.contains('adm');
-const key=()=>'hubCred:'+(window.__hubUid||'anon');
-let mem=null;
-const save=s=>{mem=s;try{localStorage.setItem(key(),JSON.stringify(s))}catch(_){}};
-function st(){
-  if(mem)return mem;let s=null;try{s=JSON.parse(localStorage.getItem(key())||'null')}catch(_){}
-  if(!s||typeof s.bal!=='number'){s={bal:10,log:[{d:Date.now(),n:10,t:'Créditos iniciais de boas-vindas'}],reads:{},grants:[]};save(s)}
-  mem=s;return s;
-}
-const week=()=>{const d=new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+Math.ceil(((t-y)/864e5+1)/7)};
-function toast(msg,plus){const t=$('ctoast');t.innerHTML=(plus?'<b>'+esc(plus)+'</b>':'')+esc(msg);t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(()=>t.classList.remove('on'),3200)}
-function paint(){const b=$('credB');if(!b)return;if(adm()){b.querySelector('span').textContent='∞';b.title='Coordenação: créditos ilimitados';return}
-  const n=st().bal;b.querySelector('span').textContent=n;b.classList.toggle('low',n<=2);b.title=`Você tem ${n} crédito${n===1?'':'s'}`;b.setAttribute('aria-label',b.title)}
-function add(n,t){if(adm())return;const s=st();s.bal+=n;s.log.unshift({d:Date.now(),n,t});s.log=s.log.slice(0,60);save(s);paint();toast(t,'+'+n+' créditos · ')}
-window.HubCred={
-  unlimited:adm,
-  bal:()=>adm()?Infinity:st().bal,
-  spend(t){if(adm())return true;const s=st();if(s.bal<1)return false;s.bal-=1;s.log.unshift({d:Date.now(),n:-1,t});s.log=s.log.slice(0,60);save(s);paint();return true},
-  read(id,title){if(adm())return;const s=st(),w=week();if(s.reads[id]===w){toast('Você já ganhou os créditos deste texto nesta semana. Volte na próxima!');return}s.reads[id]=w;save(s);add(15,'Leitura: '+title)}
-};
-fetch('credits.json').then(r=>r.json()).then(j=>{if(adm())return;const s=st(),me=window.__hubUid;(j.grants||[]).forEach(g=>{if(g.uid===me&&!s.grants.includes(g.id)){s.grants.push(g.id);save(s);add(g.n,g.why)}})}).catch(()=>{});
-const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const fd=t=>{const d=new Date(t);return d.getDate()+' '+MES[d.getMonth()]};
-function openP(){
-  const s=st(),u=adm();
-  $('credN').textContent=u?'∞':s.bal;$('credS').textContent=u?'Coordenação: créditos ilimitados':(s.bal===1?'crédito disponível':'créditos disponíveis');
-  $('credH').innerHTML=u?'':(s.log.length?s.log.slice(0,15).map(x=>`<li><span>${esc(x.t)}</span><small>${fd(x.d)}</small><b class="${x.n>0?'p':'m'}">${x.n>0?'+':''}${x.n}</b></li>`).join(''):'<li><span>Nenhuma movimentação ainda.</span></li>');
-  $('credP').classList.add('on');$('credX').focus();
-}
-const closeP=()=>{$('credP').classList.remove('on');$('credB').focus()};
-$('credB').addEventListener('click',openP);$('credX').addEventListener('click',closeP);
-$('credP').addEventListener('click',e=>{if(e.target.id==='credP')closeP()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('credP').classList.contains('on'))closeP()});
-document.addEventListener('click',e=>{const r=e.target.closest('[data-read]');if(r)window.HubCred.read(r.dataset.read,r.dataset.title||'texto de Boas práticas')});
-paint();
-}
 
-</script>
 <script type="text/x-app">
 {
 const nt=document.getElementById('nt'),go=document.getElementById('ntGo');let back=null;
@@ -1158,7 +1105,7 @@ $('fsF').addEventListener('input',e=>{e.target.classList.remove('bad');if(![...$
 $('fsF').addEventListener('submit',e=>e.preventDefault());
 for(const id of ['fsGo','fsGm'])$(id).addEventListener('click',e=>{refresh();if(!valid()){e.preventDefault();return}
   try{localStorage.setItem('hubNome',$('fsF').nome.value.trim())}catch(_){}
-  setTimeout(()=>{$('fsT').textContent='Quase lá!';$('fsS').textContent='Seu e-mail foi aberto com tudo preenchido. Confira, anexe arquivos se quiser e toque em Enviar. Quando a coordenação aprovar o seu envio, você ganha 5 créditos. Obrigado por contribuir!'},400)});
+  setTimeout(()=>{$('fsT').textContent='Quase lá!';$('fsS').textContent='Seu e-mail foi aberto com tudo preenchido. Confira, anexe arquivos se quiser e toque em Enviar. Obrigado por contribuir!'},400)});
 }
 </script>
 
