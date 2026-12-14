@@ -156,6 +156,9 @@ textarea{width:100%;min-height:120px;font-size:13px}
 </div>
 <div class="box res" id="gRes"><h2>Resultado</h2><p class="note">Clique em “Gerar grade” para ver a proposta antes de aplicar.</p></div>
 </div>
+<div class="box" style="margin-top:24px"><h2>Limpar professores das turmas</h2><p class="note">Tira o professor de todas as turmas do semestre selecionado, deixando a grade pronta para ser montada de novo. As turmas, os professores e a disponibilidade continuam cadastrados.</p>
+<label class="ck"><input type="checkbox" id="clKeep" checked>Manter as turmas fixas (VIPs, por exemplo)</label>
+<div class="bar" style="margin-top:10px"><button class="btn danger" id="clGo">Limpar professores</button><span class="note" id="clMsg"></span></div></div>
 <div class="box" style="margin-top:24px"><h2>Site da grade</h2><p class="note">Tudo o que a coordenação e os professores mudam aqui fica salvo na planilha e aparece para todos em até 10 segundos.</p></div>
 <div class="box" style="margin-top:24px"><h2>Acessos</h2><p class="note">Quem pode entrar no site. Professores só veem a grade e marcam a própria disponibilidade; a coordenação edita tudo.</p><div id="uList"></div><div class="bar" style="margin-top:10px"><button class="btn" id="uNew">+ Novo acesso</button></div></div>
 <div class="box" style="margin-top:24px"><h2>Novo semestre</h2><p class="note">Cria o semestre copiando os professores (com a disponibilidade) e as turmas de um semestre anterior. As turmas ficam sem professor e guardam quem dava aula para elas, para que não fiquem com o mesmo professor. VIPs continuam com o mesmo professor.</p>
@@ -563,6 +566,17 @@ async function applyProp(){if(!proposal)return;const{changes,drop}=proposal;prop
   await putBatch(items);
   toast('Grade aplicada: '+changes.length+' mudança(s).');location.hash='#grade'}
 $('#gRun').onclick=()=>{if(!ready)return toast('Aguarde os dados carregarem.');generate()};
+
+$('#clGo').onclick=async e=>{const keep=$('#clKeep').checked;
+  const alvo=Object.entries(C).filter(([,c])=>c.professor&&!(keep&&c.fixo));
+  if(!alvo.length)return toast('Nenhuma turma com professor para limpar.');
+  const btn=e.target;if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='Confirmar: limpar '+alvo.length+' turma(s) de '+semObj().nome;$('#clMsg').textContent='Clique de novo para confirmar.';
+    setTimeout(()=>{if(btn.dataset.ok){delete btn.dataset.ok;btn.textContent='Limpar professores';$('#clMsg').textContent=''}},8000);return}
+  delete btn.dataset.ok;btn.disabled=true;$('#clMsg').textContent='Limpando…';
+  const items=alvo.map(([id,c])=>{const x={...C[id],professor:null};delete x.excecao;return{path:colPath('turmas')+'/'+id,data:x}});
+  await putBatch(items);
+  btn.disabled=false;btn.textContent='Limpar professores';$('#clMsg').textContent='';proposal=null;
+  toast(alvo.length+' turma(s) ficaram sem professor em '+semObj().nome+'.')};
 
 /* ---------- semestres ---------- */
 const MAXN={'Little Kids':3,'Kids':3,'Magic Links':4,'Yteen':8,'Discover the New':2,'Enjoy the Journey':3,'Move Your Life':2};
