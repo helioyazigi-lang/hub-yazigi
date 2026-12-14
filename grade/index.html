@@ -152,7 +152,7 @@ textarea{width:100%;min-height:120px;font-size:13px}
 <label class="ck"><input type="checkbox" id="gPrev" checked>Priorizar os níveis que cada professor deu no semestre anterior (sem repetir a mesma turma)</label>
 <label class="ck"><input type="checkbox" id="gComp" checked>Condensar as aulas de cada professor, com pouco ou nenhum intervalo vago entre elas no mesmo dia</label>
 <label class="ck"><input type="checkbox" id="gSame" checked>Priorizar turmas iguais (mesmo programa e nível) para o mesmo professor, para reduzir o número de planejamentos</label>
-<p class="note">A geração procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. Com “condensar” marcado, também procura deixar as aulas de cada professor seguidas no mesmo dia, reduzindo as janelas (horas vagas entre uma aula e outra). A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
+<p class="note">A geração procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. Com “condensar” marcado, também procura deixar as aulas de cada professor seguidas no mesmo dia, reduzindo as janelas (horas vagas entre uma aula e outra). A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Professores com perfil Kids recebem primeiro as turmas Kids e Little Kids. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
 <button class="btn" id="gRun">Gerar grade</button>
 </div>
 <div class="box res" id="gRes"><h2>Resultado</h2><p class="note">Clique em “Gerar grade” para ver a proposta antes de aplicar.</p></div>
@@ -439,7 +439,7 @@ function renderProfs(){
   const cnt={},pl={};for(const c of Object.values(C))if(c.professor){cnt[c.professor]=(cnt[c.professor]||0)+1;if(c.programa!=='VIP')(pl[c.professor]=pl[c.professor]||new Set()).add(c.programa)}
   const list=profList().filter(([,t])=>(!q||t.nome.toLowerCase().includes(q))&&(!u||(t.unidades||[]).includes(u)));
   $('#pCards').innerHTML=list.map(([k,t])=>{const slots=Object.values(t.disp||{}).reduce((s,a)=>s+a.length,0)/2;
-    return`<button class="card" data-p="${esc(k)}"><h3>${esc(t.nome)}</h3><div class="u">${(t.unidades||[]).map(x=>`<span class="chip" style="background:${UCOL[x]||'#777'}">${esc(x)}</span>`).join('')}</div><p>${cnt[k]||0} de ${tmax(t)} turmas · ${pl[k]?pl[k].size:0} planejamentos · pode ministrar ${(t.programas||[]).length} programas · ${slots}h livres na semana</p></button>`}).join('')||`<div class="empty">${ready?'Nenhum professor cadastrado. Clique em “+ Novo professor”.':'Carregando…'}</div>`;
+    return`<button class="card" data-p="${esc(k)}"><h3>${esc(t.nome)}${t.kids?' <span class="tag">Perfil Kids</span>':''}</h3><div class="u">${(t.unidades||[]).map(x=>`<span class="chip" style="background:${UCOL[x]||'#777'}">${esc(x)}</span>`).join('')}</div><p>${cnt[k]||0} de ${tmax(t)} turmas · ${pl[k]?pl[k].size:0} planejamentos · pode ministrar ${(t.programas||[]).length} programas · ${slots}h livres na semana</p></button>`}).join('')||`<div class="empty">${ready?'Nenhum professor cadastrado. Clique em “+ Novo professor”.':'Carregando…'}</div>`;
 }
 $('#pQ').oninput=renderProfs;$('#pU').onchange=renderProfs;
 $('#pCards').onclick=e=>{const b=e.target.closest('[data-p]');if(b)editProf(b.dataset.p)};
@@ -460,6 +460,7 @@ function editProf(id){
   const rows=[...Array(NS).keys()];
   openDlg(`<h2>${id?'Editar professor':'Novo professor'}</h2>
   <div class="fr"><label>Nome<input type="text" id="qN" value="${esc(t.nome)}"></label><label>Máximo de turmas<input type="number" id="qM" min="1" value="${esc(t.max||cfg.max)}"></label></div>
+  <div class="opts" style="margin-bottom:12px"><label class="opt"><input type="checkbox" id="qK"${t.kids?' checked':''}>Perfil Kids (prioridade para turmas Kids e Little Kids)</label></div>
   ${id?profTurmas(id):''}
   <div class="fl" style="margin-bottom:12px">Unidades em que trabalha<div class="opts" id="qU">${UN.map(([u,c])=>`<label class="opt"><input type="checkbox" value="${u}"${(t.unidades||[]).includes(u)?' checked':''}><span class="dot" style="background:${c}"></span>${u}</label>`).join('')}</div></div>
   <div class="fl" style="margin-bottom:6px">Programas que pode ministrar</div><div id="qP">${GR.map(([g,ps])=>`<div class="grp"><b>${g}<button type="button" data-g="${g}">marcar todos</button></b><div class="opts">${ps.map(p=>`<label class="opt"><input type="checkbox" value="${p}"${(t.programas||[]).includes(p)?' checked':''}>${p}</label>`).join('')}</div></div>`).join('')}</div>
@@ -485,7 +486,7 @@ function editProf(id){
   $('#dlg').querySelectorAll('[data-go]').forEach(r=>r.onclick=()=>{closeDlg();editTurma(r.dataset.go)});
   $('#qS').onclick=()=>saveP(false);
   const saveP=force=>{const n=$('#qN').value.trim();if(!n)return toast('Informe o nome.');
-    const x={nome:n,max:+$('#qM').value||cfg.max,unidades:[...document.querySelectorAll('#qU input:checked')].map(i=>i.value),programas:[...document.querySelectorAll('#qP input:checked')].map(i=>i.value),disp:Object.fromEntries(DIAS.map(d=>[d,[...av[d]].sort((a,b)=>a-b)]).filter(([,a])=>a.length)),obs:$('#qB').value.trim()};
+    const x={nome:n,max:+$('#qM').value||cfg.max,kids:$('#qK').checked,unidades:[...document.querySelectorAll('#qU input:checked')].map(i=>i.value),programas:[...document.querySelectorAll('#qP input:checked')].map(i=>i.value),disp:Object.fromEntries(DIAS.map(d=>[d,[...av[d]].sort((a,b)=>a-b)]).filter(([,a])=>a.length)),obs:$('#qB').value.trim()};
     const hit=[];if(id)for(const[k,c]of Object.entries(C)){if(c.professor!==id)continue;const was=issuesFor(k,c,id),now=issuesFor(k,c,id,x);const novo=now.filter(i=>!was.includes(i.replace(x.nome,P[id].nome))&&!was.includes(i));if(novo.length)hit.push([k,c,now,novo])}
     if(hit.length&&!force){confirmBox($('#qW'),`Esta alteração afeta ${hit.length} turma(s) de ${n}:`,hit.map(([,c,,nv])=>lab(c)+' ('+c.unidade+', '+(c.dias||[]).join('/')+' '+c.inicio+'): '+nv.join('; ')),()=>saveP(true));return}
     const pid=id||nid('p');put('professores',pid,x);
@@ -519,9 +520,11 @@ function generate(){
   const pp={};for(const c of Object.values(PC))if(c.professor&&c.programa!=='VIP')(pp[c.professor]=pp[c.professor]||new Set()).add(c.programa);
   const lvl=(t,c)=>usePrev&&c.programa!=='VIP'&&pp[t]&&pp[t].has(c.programa);
   const matches=L=>{let n=0;for(const[t,cs]of Object.entries(L))for(const c of cs)if(lvl(t,c))n++;return n};
-  const cost=L=>planos(L)*4-matches(L)+(comp?janelas(L)/60*3:0);
+  const isK=c=>/^(Little Kids|Kids)\b/.test(c.programa||'');
+  const kidsM=L=>{let n=0;for(const[t,cs]of Object.entries(L))if(P[t]&&P[t].kids)for(const c of cs)if(isK(c))n++;return n};
+  const cost=L=>planos(L)*4-matches(L)-kidsM(L)*3+(comp?janelas(L)/60*3:0);
   const build=asg=>{const L={};for(const t of tids)L[t]=[];for(const[,c]of fixed)L[c.professor].push(c);for(const[id,c]of pool)if(asg[id])L[asg[id]].push(c);return L};
-  let best=null;
+  const hasK=tids.some(t=>P[t].kids);let best=null;
   for(let it=0;it<250;it++){
     const load={};for(const t of tids)load[t]=[];for(const[,c]of fixed)load[c.professor].push(c);
     // mais restritas primeiro; turmas do mesmo programa ficam juntas na fila
@@ -533,6 +536,7 @@ function generate(){
         let s=-L.length*0.4+Math.random()*0.6;
         if(same&&c.programa!=='VIP'){if(L.some(o=>o.programa===c.programa))s+=10;else if(L.some(o=>fam(o.programa)===fam(c.programa)))s+=1}
         if(lvl(t,c))s+=6;
+        if(P[t].kids){if(isK(c))s+=12;else s-=2}
         if(comp){const cs=mm(c.inicio),ce=mm(c.fim);for(const d of c.dias||[]){const D=L.filter(o=>(o.dias||[]).includes(d));if(!D.length){s-=0.5;continue}
           let gb=1e9,ga=1e9;for(const o of D){const os=mm(o.inicio),oe=mm(o.fim);if(oe<=cs)gb=Math.min(gb,cs-oe);if(os>=ce)ga=Math.min(ga,os-ce)}
           const g=Math.min(gb,ga);s+=g<=30?5:g<JMAX?-g/60:0}}
@@ -540,10 +544,10 @@ function generate(){
         if(s>bs){bs=s;bt=t}}
       if(bt){asg[id]=bt;load[bt].push(c);sc+=bs}}
     const n=Object.keys(asg).length,pl=planos(load),co=cost(load);
-    if(!best||n>best.n||(n===best.n&&(same||usePrev||comp?co<best.co||(co===best.co&&sc>best.sc):sc>best.sc)))best={asg,n,sc,pl,co};
+    if(!best||n>best.n||(n===best.n&&(same||usePrev||comp||hasK?co<best.co||(co===best.co&&sc>best.sc):sc>best.sc)))best={asg,n,sc,pl,co};
   }
   // melhoria local: trocas e mudanças que reduzem o número de planejamentos
-  if(same||usePrev||comp){const asg=best.asg;const ids=pool.map(x=>x[0]).filter(id=>asg[id]);
+  if(same||usePrev||comp||hasK){const asg=best.asg;const ids=pool.map(x=>x[0]).filter(id=>asg[id]);
     const ok=(t,c,L,skip)=>!staticIssue(P[t],c,t)&&L.filter(o=>o!==skip).every(o=>!pair(o,c,cfg.gap));
     let L=build(asg),cur=cost(L),moved=true,guard=0;
     while(moved&&guard++<12){moved=false;
