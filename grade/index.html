@@ -150,8 +150,9 @@ textarea{width:100%;min-height:120px;font-size:13px}
 <label>Máximo de turmas por professor (padrão)<input type="number" id="gMax" min="1" value="12"></label>
 <label class="ck"><input type="checkbox" id="gKeep" checked>Manter as atribuições atuais e preencher só as turmas sem professor</label>
 <label class="ck"><input type="checkbox" id="gPrev" checked>Priorizar os níveis que cada professor deu no semestre anterior (sem repetir a mesma turma)</label>
+<label class="ck"><input type="checkbox" id="gComp" checked>Condensar as aulas de cada professor, com pouco ou nenhum intervalo vago entre elas no mesmo dia</label>
 <label class="ck"><input type="checkbox" id="gSame" checked>Priorizar turmas iguais (mesmo programa e nível) para o mesmo professor, para reduzir o número de planejamentos</label>
-<p class="note">A geração procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
+<p class="note">A geração procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. Com “condensar” marcado, também procura deixar as aulas de cada professor seguidas no mesmo dia, reduzindo as janelas (horas vagas entre uma aula e outra). A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
 <button class="btn" id="gRun">Gerar grade</button>
 </div>
 <div class="box res" id="gRes"><h2>Resultado</h2><p class="note">Clique em “Gerar grade” para ver a proposta antes de aplicar.</p></div>
@@ -499,18 +500,24 @@ $('#gGap').onchange=$('#gMax').onchange=()=>{cfg.gap=+$('#gGap').value||0;cfg.ma
 const fam=p=>p.replace(/\s*\d+$/,'');
 function planos(map){ // map: tid -> [turmas] ; total de planejamentos distintos
   let n=0;for(const L of Object.values(map))n+=new Set(L.filter(c=>c.programa!=='VIP').map(c=>c.programa)).size;return n}
+const JMAX=180; // intervalos de 3h ou mais contam como turnos diferentes, não como janela
+function janelas(map){ // minutos vagos entre aulas do mesmo professor no mesmo dia
+  let g=0;for(const L of Object.values(map))for(const d of DIAS){const s=L.filter(c=>(c.dias||[]).includes(d)).map(c=>[mm(c.inicio),mm(c.fim)]).sort((x,y)=>x[0]-y[0]);
+    for(let i=1;i<s.length;i++){const x=s[i][0]-s[i-1][1];if(x>0&&x<JMAX)g+=x}}return g}
+function curMap(){const m={};for(const c of Object.values(C))if(P[c.professor])(m[c.professor]=m[c.professor]||[]).push(c);return m}
+const hrs=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h+'h'+(r?String(r).padStart(2,'0'):'')};
 function curPlanos(){const m={};for(const c of Object.values(C))if(P[c.professor])(m[c.professor]=m[c.professor]||[]).push(c);return planos(m)}
 function generate(){
-  const keep=$('#gKeep').checked,same=$('#gSame').checked;
+  const keep=$('#gKeep').checked,same=$('#gSame').checked,comp=$('#gComp').checked;
   const all=Object.entries(C);const tids=Object.keys(P);
   const fixed=all.filter(([,c])=>P[c.professor]&&(c.fixo||c.excecao||keep));
   const pool=all.filter(([,c])=>!(P[c.professor]&&(c.fixo||c.excecao||keep)));
   const elig={};for(const[id,c]of pool)elig[id]=tids.filter(t=>!staticIssue(P[t],c,t));
-  const before=curPlanos();const usePrev=$('#gPrev').checked&&prevSem();
+  const before=curPlanos(),jBefore=janelas(curMap());const usePrev=$('#gPrev').checked&&prevSem();
   const pp={};for(const c of Object.values(PC))if(c.professor&&c.programa!=='VIP')(pp[c.professor]=pp[c.professor]||new Set()).add(c.programa);
   const lvl=(t,c)=>usePrev&&c.programa!=='VIP'&&pp[t]&&pp[t].has(c.programa);
   const matches=L=>{let n=0;for(const[t,cs]of Object.entries(L))for(const c of cs)if(lvl(t,c))n++;return n};
-  const cost=L=>planos(L)*4-matches(L);
+  const cost=L=>planos(L)*4-matches(L)+(comp?janelas(L)/60*3:0);
   const build=asg=>{const L={};for(const t of tids)L[t]=[];for(const[,c]of fixed)L[c.professor].push(c);for(const[id,c]of pool)if(asg[id])L[asg[id]].push(c);return L};
   let best=null;
   for(let it=0;it<250;it++){
@@ -524,14 +531,17 @@ function generate(){
         let s=-L.length*0.4+Math.random()*0.6;
         if(same&&c.programa!=='VIP'){if(L.some(o=>o.programa===c.programa))s+=10;else if(L.some(o=>fam(o.programa)===fam(c.programa)))s+=1}
         if(lvl(t,c))s+=6;
+        if(comp){const cs=mm(c.inicio),ce=mm(c.fim);for(const d of c.dias||[]){const D=L.filter(o=>(o.dias||[]).includes(d));if(!D.length){s-=0.5;continue}
+          let gb=1e9,ga=1e9;for(const o of D){const os=mm(o.inicio),oe=mm(o.fim);if(oe<=cs)gb=Math.min(gb,cs-oe);if(os>=ce)ga=Math.min(ga,os-ce)}
+          const g=Math.min(gb,ga);s+=g<=30?5:g<JMAX?-g/60:0}}
         if(L.some(o=>o.unidade===c.unidade&&o.dias.some(d=>c.dias.includes(d))))s+=1;if(t===c.professor)s+=1.5;
         if(s>bs){bs=s;bt=t}}
       if(bt){asg[id]=bt;load[bt].push(c);sc+=bs}}
     const n=Object.keys(asg).length,pl=planos(load),co=cost(load);
-    if(!best||n>best.n||(n===best.n&&(same||usePrev?co<best.co||(co===best.co&&sc>best.sc):sc>best.sc)))best={asg,n,sc,pl,co};
+    if(!best||n>best.n||(n===best.n&&(same||usePrev||comp?co<best.co||(co===best.co&&sc>best.sc):sc>best.sc)))best={asg,n,sc,pl,co};
   }
   // melhoria local: trocas e mudanças que reduzem o número de planejamentos
-  if(same||usePrev){const asg=best.asg;const ids=pool.map(x=>x[0]).filter(id=>asg[id]);
+  if(same||usePrev||comp){const asg=best.asg;const ids=pool.map(x=>x[0]).filter(id=>asg[id]);
     const ok=(t,c,L,skip)=>!staticIssue(P[t],c,t)&&L.filter(o=>o!==skip).every(o=>!pair(o,c,cfg.gap));
     let L=build(asg),cur=cost(L),moved=true,guard=0;
     while(moved&&guard++<12){moved=false;
@@ -544,6 +554,7 @@ function generate(){
           asg[a]=tb;asg[b]=ta;const L2=build(asg);if(L2[ta].some((x,i)=>L2[ta].some((y,j)=>i<j&&pair(x,y,cfg.gap)))||L2[tb].some((x,i)=>L2[tb].some((y,j)=>i<j&&pair(x,y,cfg.gap)))){asg[a]=ta;asg[b]=tb;continue}
           const p2=cost(L2);if(p2<cur){L=L2;cur=p2;moved=true;break}asg[a]=ta;asg[b]=tb}}}
     best.pl=planos(L)}
+  const jAfter=janelas(build(best.asg));
   const miss=pool.filter(([id])=>!best.asg[id]).map(([id,c])=>{let r;
     if(!tids.some(t=>(P[t].programas||[]).includes(c.programa)))r='ninguém ministra '+c.programa;
     else if(!tids.some(t=>(P[t].programas||[]).includes(c.programa)&&(P[t].unidades||[]).includes(c.unidade)))r='ninguém que ministra '+c.programa+' trabalha em '+c.unidade;
@@ -555,7 +566,7 @@ function generate(){
   proposal={changes,drop};
   const fin=build(best.asg);const nm=matches(fin);
   const perT=Object.entries(fin).filter(([,L])=>L.length).map(([t,L])=>{const g={};for(const c of L)if(c.programa!=='VIP')g[c.programa]=(g[c.programa]||0)+1;return[t,L.length,g]}).sort((a,b)=>P[a[0]].nome.localeCompare(P[b[0]].nome));
-  $('#gRes').innerHTML=`<h2>Resultado</h2><div class="kpis"><div class="kpi"><b>${fixed.length+best.n}/${all.length}</b><span>turmas com professor</span></div><div class="kpi"><b>${before} → ${best.pl}</b><span>planejamentos diferentes</span></div>${usePrev?`<div class="kpi"><b>${nm}</b><span>turmas em níveis que o professor já deu em ${esc(prevSem().nome)}</span></div>`:''}<div class="kpi"><b>${changes.length}</b><span>mudanças</span></div><div class="kpi"><b>${miss.length}</b><span>sem professor</span></div></div>
+  $('#gRes').innerHTML=`<h2>Resultado</h2><div class="kpis"><div class="kpi"><b>${fixed.length+best.n}/${all.length}</b><span>turmas com professor</span></div><div class="kpi"><b>${before} → ${best.pl}</b><span>planejamentos diferentes</span></div>${comp?`<div class="kpi"><b>${hrs(jBefore)} → ${hrs(jAfter)}</b><span>janelas entre aulas (soma da semana)</span></div>`:''}${usePrev?`<div class="kpi"><b>${nm}</b><span>turmas em níveis que o professor já deu em ${esc(prevSem().nome)}</span></div>`:''}<div class="kpi"><b>${changes.length}</b><span>mudanças</span></div><div class="kpi"><b>${miss.length}</b><span>sem professor</span></div></div>
   ${changes.length||drop.length?`<button class="btn" id="gApply">Aplicar esta grade</button>`:'<p class="note">Nada a mudar.</p>'}
   ${keep&&same?'<p class="note">Com “manter as atribuições atuais” marcado, só as turmas sem professor são distribuídas. Desmarque para reorganizar a grade toda e agrupar mais turmas iguais.</p>':''}
   <h3>Planejamentos por professor</h3><table class="ls"><tbody>${perT.map(([t,n,g])=>`<tr><td><b>${esc(P[t].nome)}</b><br><span class="note">${n} turmas · ${Object.keys(g).length} planejamentos</span></td><td>${Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([p,k])=>`<span class="tag">${esc(p)} ×${k}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>
