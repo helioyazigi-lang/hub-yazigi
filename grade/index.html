@@ -81,6 +81,24 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
 .wk td.tm{background:none;font-weight:800;font-size:15px;white-space:nowrap;color:var(--roxo);padding-top:8px}
 :root[data-theme=dark] .wk td.tm{color:#c9b5ea}
 .wk td.tm small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.wk2{display:flex;gap:6px;min-width:100%;padding-bottom:6px}
+.wcol{flex:1 1 0;position:relative}.wcol.tcol{flex:0 0 56px;min-width:56px;position:sticky;left:0;z-index:3;background:var(--bg)}
+.wh{height:38px;margin-bottom:6px;background:var(--day);color:var(--dayink);font-weight:700;font-size:14px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.tcol .wh{background:none}
+.wb{position:relative;border-radius:8px}
+.wb .seg{position:absolute;left:0;right:0;background-color:var(--soft);background-image:linear-gradient(to bottom,rgba(127,127,127,.28) 1px,transparent 1px),linear-gradient(to bottom,transparent calc(50% - 1px),rgba(127,127,127,.12) calc(50% - 1px),rgba(127,127,127,.12) 50%,transparent 50%)}
+.tcol .wb{background:none}
+.tl{position:absolute;right:6px;transform:translateY(-50%);font-weight:800;font-size:13px;color:var(--roxo);white-space:nowrap}.tl.hh{font-weight:500;font-size:11.5px;color:var(--mut)}
+.tl.f{transform:none}.tl.l{transform:translateY(-100%)}
+.wb .seg:first-child{border-radius:8px 8px 0 0}.wb .seg:last-child{border-radius:0 0 8px 8px}
+.gapb{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.14) 6px 9px)}
+.tcol .gapb{display:none}
+.tgap{position:absolute;right:6px;left:0;display:flex;align-items:center;justify-content:flex-end;font-size:10.5px;color:var(--mut);font-style:italic}
+:root[data-theme=dark] .tl{color:#c9b5ea}
+.wb .cl{position:absolute;margin:0;overflow:hidden;display:flex;flex-direction:column;gap:1px;padding:5px 8px}
+.wb .cl span,.wb .cl i{font-size:11.5px;font-style:normal;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb .cl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb .cl.sm{padding:3px 7px}.wb .cl.sm i{display:none}
 .cl{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:6px 8px;margin:0 0 4px;color:#fff;cursor:pointer;font-size:12.5px;line-height:1.25}
 .cl b{display:block;font-size:13px}.cl.semp{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--erro)}
 .cl.bad{outline:3px solid var(--erro);outline-offset:-1px}
@@ -98,7 +116,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
 <div class="bar"><label>Ver por<select id="gVer"><option value="u">Unidade</option><option value="p">Professor</option></select></label><label id="gSelL">Unidade<select id="gSel"></select></label></div>
 <div class="kpis" id="gKpi"></div>
 <div class="legend" id="gLeg"></div>
-<div class="scroll"><table class="wk" id="gTab"></table></div>
+<div class="scroll" id="gTab"></div>
 <div class="alerts" id="gAl"></div>
 </section>
 
@@ -351,21 +369,34 @@ function renderGrade(){
     k=`<div class="kpi"><b>${list.length}/${tmax(t)}</b><span>turmas</span></div><div class="kpi"><b>${+hrs.toFixed(2)}h</b><span>por semana</span></div><div class="kpi"><b>${new Set(list.map(([,c])=>c.programa).filter(p=>p!=='VIP')).size}</b><span>planejamentos diferentes</span></div><div class="kpi"><b>${new Set(list.map(([,c])=>c.unidade)).size}</b><span>unidades</span></div>`}
   $('#gKpi').innerHTML=k;
   $('#gLeg').innerHTML=UN.map(([u,c])=>`<span class="chip" style="background:${c}">${u}</span>`).join('')+(isCoord()?`<span class="chip lg exc">⚠ exceção aprovada</span><span class="chip lg bad">conflito sem aprovação</span>`:'');
-  if(!list.length){$('#gTab').innerHTML=`<tr><td class="empty">${ready?'Nenhuma turma nesta visão. Cadastre turmas na aba Turmas.':'Carregando dados…'}</td></tr>`}
+  if(!list.length){$('#gTab').innerHTML=`<div class="empty">${ready?'Nenhuma turma nesta visão. Cadastre turmas na aba Turmas.':'Carregando dados…'}</div>`}
   else{
-    const rng=[...new Set(list.map(([,c])=>c.inicio+'|'+c.fim))].sort((a,b)=>{const[x1,x2]=a.split('|'),[y1,y2]=b.split('|');return mm(x1)-mm(y1)||mm(x2)-mm(y2)});
     const days=DIAS.filter(d=>d!=='Sex'&&d!=='Sáb'||list.some(([,c])=>(c.dias||[]).includes(d)));
-    let h=`<tr><th class="tm"></th>${days.map(d=>`<th>${DN[d]}</th>`).join('')}</tr>`;
-    for(const r of rng){const[a,b]=r.split('|');
-      h+=`<tr><td class="tm">${esc(a)}<small>até ${esc(b)}</small></td>`;
-      for(const d of days){const cs=list.filter(([,c])=>c.inicio===a&&c.fim===b&&(c.dias||[]).includes(d)).sort((x,y)=>x[1].unidade.localeCompare(y[1].unidade)||lab(x[1]).localeCompare(lab(y[1])));
-        h+='<td>'+cs.map(([id,c])=>{const t=P[c.professor];const col=UCOL[c.unidade]||'#777';
-          const who=t?esc(t.nome):'Sem professor';
-          const sub=ver==='u'?who+(v?'':' · '+esc(c.unidade)):esc(c.unidade);
-          const ex=c.excecao&&t;const tip=ex?' title="'+esc('Exceção aprovada: '+(c.excecao.motivos||[]).join('; '))+'"':'';
-          return`<button class="cl${t?'':' semp'}${ex?' exc':bad.has(id)?' bad':''}" style="background-color:${col}" data-c="${esc(id)}"${tip}><b>${ex?'⚠ ':''}${esc(lab(c))}</b>${sub}${c.online?' · on-line':''}${c.fixo?' · fixa':''}</button>`}).join('')+'</td>'}
-      h+='</tr>'}
-    $('#gTab').innerHTML=h}
+    const SL=46;let t0=1e9,t1=0;for(const[,c]of list){t0=Math.min(t0,mm(c.inicio));t1=Math.max(t1,mm(c.fim))}
+    t0=Math.floor(t0/30)*30;t1=Math.ceil(t1/30)*30;
+    // meias horas sem nenhuma aula por 1h30 ou mais viram uma faixa estreita
+    const occ=new Set();for(const[,c]of list)for(let m=Math.floor(mm(c.inicio)/30)*30;m<mm(c.fim);m+=30)occ.add(m);
+    const segs=[];for(let m=t0;m<t1;){if(occ.has(m)){let e=m;while(e<t1&&occ.has(e))e+=30;segs.push({a:m,b:e,z:0});m=e}else{let e=m;while(e<t1&&!occ.has(e))e+=30;segs.push({a:m,b:e,z:e-m>=90});m=e}}
+    const GAP=30;let acc=0;for(const g of segs){g.y=acc;acc+=g.z?GAP:(g.b-g.a)/30*SL}const H=acc;
+    const px=m=>{for(const g of segs)if(m<=g.b||g===segs[segs.length-1])return g.z?g.y+(m<=g.a?0:GAP):g.y+(m-g.a)/30*SL;return H};
+    const cols=days.map(d=>{const cs=list.filter(([,c])=>(c.dias||[]).includes(d)).map(([id,c])=>({id,c,s:mm(c.inicio),e:mm(c.fim)})).sort((x,y)=>x.s-y.s||y.e-x.e||lab(x.c).localeCompare(lab(y.c)));
+      // faixas lado a lado só quando há sobreposição
+      let grp=[],gEnd=-1;const groups=[];for(const x of cs){if(x.s>=gEnd&&grp.length){groups.push(grp);grp=[]}grp.push(x);gEnd=Math.max(gEnd,x.e)}if(grp.length)groups.push(grp);
+      let maxL=1;for(const g of groups){const ends=[];for(const x of g){let l=ends.findIndex(v=>v<=x.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=x.e;x.l=l}g.n=ends.length;for(const x of g)x.n=ends.length;maxL=Math.max(maxL,ends.length)}
+      return{d,cs,maxL}});
+    let tm='',bands='';for(const g of segs){if(g.z){bands+=`<div class="gapb" style="top:${g.y}px;height:${GAP}px"></div>`;continue}
+      const i=segs.indexOf(g),pz=i>0&&segs[i-1].z,nz=i<segs.length-1&&segs[i+1].z;
+      for(let m=g.a;m<=g.b;m+=30)tm+=`<div class="tl${m%60?' hh':''}${m===t0||(m===g.a&&pz)?' f':''}${m===t1||(m===g.b&&nz)?' l':''}" style="top:${px(m)}px">${hh(m)}</div>`}
+    let h=`<div class="wk2"><div class="wcol tcol"><div class="wh"></div><div class="wb" style="height:${H}px">${tm}</div></div>`;
+    for(const{d,cs,maxL}of cols){
+      h+=`<div class="wcol" style="min-width:${Math.max(150,maxL*118)}px"><div class="wh">${DN[d]}</div><div class="wb" style="height:${H}px">${segs.map(g=>g.z?`<div class="gapb" style="top:${g.y}px;height:${GAP}px"></div>`:`<div class="seg" style="top:${g.y}px;height:${px(g.b)-g.y}px;background-size:100% ${SL*2}px;background-position:0 ${g.a%60?-SL:0}px"></div>`).join('')}`;
+      for(const x of cs){const{id,c}=x;const t=P[c.professor];const col=UCOL[c.unidade]||'#777';
+        const who=t?esc(t.nome):'Sem professor';const sub=ver==='u'?who+(v?'':' · '+esc(c.unidade)):esc(c.unidade);
+        const ex=c.excecao&&t;const tip=ex?' title="'+esc('Exceção aprovada: '+(c.excecao.motivos||[]).join('; '))+'"':'';
+        const w=100/x.n,top=px(x.s)+2,ht=Math.max(px(x.e)-px(x.s)-4,20);
+        h+=`<button class="cl${t?'':' semp'}${ex?' exc':bad.has(id)?' bad':''}${ht<56?' sm':''}" style="background-color:${col};top:${top}px;height:${ht}px;left:calc(${x.l*w}% + 3px);width:calc(${w}% - 6px)" data-c="${esc(id)}"${tip}><b>${ex?'⚠ ':''}${esc(lab(c))}</b><span>${sub}${c.online?' · on-line':''}${c.fixo?' · fixa':''}</span><i>${esc(c.inicio)}–${esc(c.fim)}</i></button>`}
+      h+='</div></div>'}
+    $('#gTab').innerHTML=h+'</div>'}
   const mine=ver==='p'?out.filter(([,t])=>t.includes('<b>'+esc(P[v]?.nome||'')+'</b>')):out;
   const mA=mine.filter(a=>a[0]!=='e'),mE=mine.filter(a=>a[0]==='e');
   if(!isCoord()){$('#gAl').innerHTML='';return}
