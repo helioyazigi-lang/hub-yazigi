@@ -15,6 +15,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--roxo);background:var(--roxo);color:#fff;font-weight:700;cursor:pointer}
 .btn.sec{background:transparent;color:var(--roxo)}:root[data-theme=dark] .btn.sec{color:#c9b5ea}
 .btn.danger{background:var(--erro);border-color:var(--erro)}
@@ -113,7 +114,7 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
 .kpi span{font-size:13px;color:var(--mut)}
 </style>
 <section id="v-grade" hidden>
-<div class="bar"><label>Ver por<select id="gVer"><option value="u">Unidade</option><option value="p">Professor</option></select></label><label id="gSelL">Unidade<select id="gSel"></select></label></div>
+<div class="bar"><label>Ver por<select id="gVer"><option value="u">Unidade</option><option value="p">Professor</option></select></label><label id="gSelL">Unidade<select id="gSel"></select></label><button class="btn" id="gPrint" hidden>🖨 Imprimir horário</button></div>
 <div class="kpis" id="gKpi"></div>
 <div class="legend" id="gLeg"></div>
 <div class="scroll" id="gTab"></div>
@@ -367,7 +368,7 @@ function renderGrade(){
   let k=`<div class="kpi"><b>${list.length}</b><span>turmas nesta visão</span></div><div class="kpi"><b>${sem}</b><span>turmas sem professor</span></div><div class="kpi"><b>${nc}</b><span>choques de horário</span></div><div class="kpi"><b>${curPlanos()}</b><span>planejamentos na equipe</span></div>`;
   if(ver==='p'&&P[v]){const t=P[v];const hrs=list.reduce((s,[,c])=>s+(mm(c.fim)-mm(c.inicio))*(c.dias||[]).length,0)/60;
     k=`<div class="kpi"><b>${list.length}/${tmax(t)}</b><span>turmas</span></div><div class="kpi"><b>${+hrs.toFixed(2)}h</b><span>por semana</span></div><div class="kpi"><b>${new Set(list.map(([,c])=>c.programa).filter(p=>p!=='VIP')).size}</b><span>planejamentos diferentes</span></div><div class="kpi"><b>${new Set(list.map(([,c])=>c.unidade)).size}</b><span>unidades</span></div>`}
-  $('#gKpi').innerHTML=k;
+  $('#gKpi').innerHTML=k;$('#gPrint').hidden=!(ver==='p'&&P[v]&&list.length);
   $('#gLeg').innerHTML=UN.map(([u,c])=>`<span class="chip" style="background:${c}">${u}</span>`).join('')+(isCoord()?`<span class="chip lg exc">⚠ exceção aprovada</span><span class="chip lg bad">conflito sem aprovação</span>`:'');
   if(!list.length){$('#gTab').innerHTML=`<div class="empty">${ready?'Nenhuma turma nesta visão. Cadastre turmas na aba Turmas.':'Carregando dados…'}</div>`}
   else{
@@ -402,6 +403,75 @@ function renderGrade(){
   if(!isCoord()){$('#gAl').innerHTML='';return}
   $('#gAl').innerHTML=mine.length?(mA.length?'<h2 style="margin:8px 0 0;font-size:20px">Alertas</h2>'+mA.map(([k,t])=>`<div class="al ${k}">${t}</div>`).join(''):'')+(mE.length?'<h2 style="margin:8px 0 0;font-size:20px">Exceções aprovadas manualmente</h2>'+mE.map(([k,t])=>`<div class="al e">${t}</div>`).join(''):''):(ready&&all.length?'<div class="al n">Nenhum choque de horário ou deslocamento apertado encontrado.</div>':'');
 }
+/* ---------- imagem do horário do professor ---------- */
+async function printProf(pid){const t=P[pid];if(!t)return;
+  const list=Object.values(C).filter(c=>c.professor===pid);if(!list.length)return toast('Esse professor não tem turmas neste semestre.');
+  try{await document.fonts.ready}catch(e){}
+  const F=(w,s)=>`${w} ${s}px Montserrat, Arial, sans-serif`;
+  const W=1600,M=56,ROX='#5C358C',AZ='#28BAD9',VD='#BDD142',INK='#2a2235',MUT='#6b6478',SOFT='#f3f1f6',DAY='#e3e3e3';
+  const days=DIAS.filter(d=>d!=='Sex'&&d!=='Sáb'||list.some(c=>(c.dias||[]).includes(d)));
+  const SL=58,GAP=34;let t0=1e9,t1=0;for(const c of list){t0=Math.min(t0,mm(c.inicio));t1=Math.max(t1,mm(c.fim))}
+  t0=Math.floor(t0/30)*30;t1=Math.ceil(t1/30)*30;
+  const occ=new Set();for(const c of list)for(let m=Math.floor(mm(c.inicio)/30)*30;m<mm(c.fim);m+=30)occ.add(m);
+  const segs=[];for(let m=t0;m<t1;){const on=occ.has(m);let e=m;while(e<t1&&occ.has(e)===on)e+=30;segs.push({a:m,b:e,z:!on&&e-m>=90});m=e}
+  let acc=0;for(const g of segs){g.y=acc;acc+=g.z?GAP:(g.b-g.a)/30*SL}const GH=acc;
+  const px=m=>{for(const g of segs)if(m<=g.b||g===segs[segs.length-1])return g.z?g.y+(m<=g.a?0:GAP):g.y+(m-g.a)/30*SL;return GH};
+  const hrsW=list.reduce((s,c)=>s+(mm(c.fim)-mm(c.inicio))*(c.dias||[]).length,0)/60;
+  const pl={};for(const c of list)pl[c.programa]=(pl[c.programa]||0)+1;
+  const plN=Object.keys(pl).filter(p=>p!=='VIP').length;
+  const plL=Object.entries(pl).sort((a,b)=>(a[0]==='VIP')-(b[0]==='VIP')||b[1]-a[1]||a[0].localeCompare(b[0]));
+  const uns=UN.filter(([u])=>list.some(c=>c.unidade===u));
+  // medidas
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');
+  x.font=F(600,20);let cx=M,rows=1;for(const[p,n]of plL){const w=x.measureText(p+(n>1?' ×'+n:'')).width+36;if(cx+w>W-M){rows++;cx=M}cx+=w+10}
+  const yHead=40,yStrip=150,yK=186,yPl=yK+128,yGrid=yPl+46+rows*48+24,yGH=yGrid+56,yEnd=yGH+GH+30,H=yEnd+70;
+  cv.width=W;cv.height=H;x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r,fill)=>{x.beginPath();x.roundRect(X,Y,w,h,r);x.fillStyle=fill;x.fill()};
+  // cabeçalho
+  const logo=$('#logo');if(logo&&logo.complete&&logo.naturalWidth){const lh=86,lw=logo.naturalWidth*lh/logo.naturalHeight;x.drawImage(logo,M,yHead,lw,lh)}
+  x.textAlign='right';x.fillStyle=ROX;x.font=F(800,44);x.fillText(t.nome,W-M,yHead+46);
+  x.fillStyle=MUT;x.font=F(500,22);x.fillText('Horário de aulas · semestre '+semObj().nome,W-M,yHead+82);x.textAlign='left';
+  const sw=(W-2*M)/3;[ROX,AZ,VD].forEach((c,i)=>{x.fillStyle=c;x.fillRect(M+i*sw,yStrip,sw,6)});
+  // números
+  const K=[[list.length+'','turmas'],[(+hrsW.toFixed(2)+'').replace('.',',')+'h','carga horária semanal'],[plN+'','planejamentos diferentes'],[uns.length+'',uns.length>1?'unidades':'unidade']];
+  const kw=(W-2*M-3*16)/4;K.forEach(([v,l],i)=>{const X=M+i*(kw+16);rr(X,yK,kw,100,14,SOFT);x.fillStyle=ROX;x.font=F(800,40);x.fillText(v,X+22,yK+52);x.fillStyle=MUT;x.font=F(500,19);x.fillText(l,X+22,yK+82)});
+  // planejamentos
+  x.fillStyle=INK;x.font=F(700,24);x.fillText('Planejamentos',M,yPl+26);
+  x.font=F(600,20);cx=M;let cy=yPl+46;for(const[p,n]of plL){const s=p+(n>1?' ×'+n:''),w=x.measureText(s).width+36;if(cx+w>W-M){cy+=48;cx=M}
+    rr(cx,cy,w,38,19,p==='VIP'?'#ece9f1':'#efe9f7');x.fillStyle=ROX;x.fillText(s,cx+18,cy+26);cx+=w+10}
+  // grade
+  const TW=92,G=10,cw=(W-2*M-TW-G*days.length)/days.length;
+  days.forEach((d,i)=>{const X=M+TW+G+i*(cw+G);rr(X,yGrid,cw,44,10,DAY);x.fillStyle='#333';x.font=F(700,20);x.textAlign='center';x.fillText(DN[d],X+cw/2,yGrid+29);x.textAlign='left';
+    for(const g of segs){const Y=yGH+g.y,h=g.z?GAP:px(g.b)-g.y;
+      if(g.z){x.save();x.beginPath();x.rect(X,Y,cw,h);x.clip();x.strokeStyle='#e2dfe7';x.lineWidth=3;for(let k=-h;k<cw;k+=12){x.beginPath();x.moveTo(X+k,Y+h);x.lineTo(X+k+h,Y);x.stroke()}x.restore();continue}
+      x.fillStyle=SOFT;x.fillRect(X,Y,cw,h);
+      for(let m=g.a;m<g.b;m+=30){const yy=yGH+px(m);x.fillStyle=m%60?'#ebe8ef':'#dcd8e2';x.fillRect(X,yy,cw,m%60?1:2)}}});
+  // horários
+  x.textAlign='right';segs.forEach((g,i)=>{if(g.z)return;const pz=i>0&&segs[i-1].z,nz=i<segs.length-1&&segs[i+1].z;
+    for(let m=g.a;m<=g.b;m+=30){let yy=yGH+px(m);const f=m===t0||(m===g.a&&pz),l=m===t1||(m===g.b&&nz);
+      x.font=m%60?F(500,16):F(800,19);x.fillStyle=m%60?MUT:ROX;x.fillText(hh(m),M+TW-8,f?yy+18:l?yy-4:yy+7)}});x.textAlign='left';
+  // turmas
+  const fit=(s,w)=>{if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
+  days.forEach((d,i)=>{const X0=M+TW+G+i*(cw+G);
+    const cs=list.filter(c=>(c.dias||[]).includes(d)).map(c=>({c,s:mm(c.inicio),e:mm(c.fim)})).sort((a,b)=>a.s-b.s||b.e-a.e);
+    let grp=[],gEnd=-1;const groups=[];for(const q of cs){if(q.s>=gEnd&&grp.length){groups.push(grp);grp=[]}grp.push(q);gEnd=Math.max(gEnd,q.e)}if(grp.length)groups.push(grp);
+    for(const gr of groups){const ends=[];for(const q of gr){let l=ends.findIndex(v=>v<=q.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=q.e;q.l=l}for(const q of gr)q.n=ends.length}
+    for(const q of cs){const c=q.c,w=cw/q.n,X=X0+q.l*w+3,Y=yGH+px(q.s)+3,bw=w-6,bh=Math.max(px(q.e)-px(q.s)-6,24);
+      rr(X,Y,bw,bh,10,UCOL[c.unidade]||'#777');x.save();x.beginPath();x.rect(X,Y,bw,bh);x.clip();x.fillStyle='#fff';
+      x.font=F(700,20);let tl=[lab(c)];if(x.measureText(lab(c)).width>bw-20&&bh>=100){const ws=lab(c).split(' ');let a='';for(let k=0;k<ws.length;k++){const tst=a?a+' '+ws[k]:ws[k];if(x.measureText(tst).width>bw-20&&a){tl=[a,ws.slice(k).join(' ')];break}a=tst}}
+      const lines=[...tl.map(s=>[F(700,20),s]),[F(500,16),c.unidade+(c.online?' · on-line':'')],[F(500,16),c.inicio+'–'+c.fim]];let ly=Y+26;
+      for(const[f,s]of lines){if(ly>Y+bh-4)break;x.font=f;x.fillText(fit(s,bw-20),X+10,ly);ly+=22}x.restore()}});
+  // rodapé
+  let lx=M;x.font=F(700,17);for(const[u,c]of uns){const w=x.measureText(u).width+30;rr(lx,yEnd,w,32,16,c);x.fillStyle='#fff';x.fillText(u,lx+15,yEnd+22);lx+=w+10}
+  x.textAlign='right';x.fillStyle=MUT;x.font=F(500,16);x.fillText('Atualizado em '+new Date().toLocaleDateString('pt-BR'),W-M,yEnd+22);x.textAlign='left';
+  const nome='Horário '+semObj().nome+' - '+t.nome.replace(/[\\/:*?"<>|]/g,'')+'.jpg';
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.93));
+  showPrint(blob,nome)}
+function showPrint(blob,nome){const url=URL.createObjectURL(blob);
+  openDlg(`<h2>Horário pronto</h2><p class="note">${esc(nome)}</p><img src="${url}" alt="Horário" style="width:100%;border-radius:8px;border:1px solid #ddd;margin:8px 0 14px">
+  <div class="foot"><span class="sp"></span><button class="btn sec" id="pC">Fechar</button>${navigator.canShare&&navigator.canShare({files:[new File([blob],nome,{type:'image/jpeg'})]})?'<button class="btn sec" id="pS">Compartilhar</button>':''}<a class="btn" id="pD" href="${url}" download="${esc(nome)}">Baixar imagem</a></div>`);
+  $('#pC').onclick=closeDlg;const s=$('#pS');if(s)s.onclick=()=>navigator.share({files:[new File([blob],nome,{type:'image/jpeg'})],title:nome}).catch(()=>{})}
+$('#gPrint').onclick=()=>{if($('#gVer').value==='p')printProf($('#gSel').value)};
 $('#gVer').onchange=()=>{$('#gSel').innerHTML='';renderGrade()};$('#gSel').onchange=renderGrade;
 $('#gTab').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&isCoord())editTurma(b.dataset.c)};
 
