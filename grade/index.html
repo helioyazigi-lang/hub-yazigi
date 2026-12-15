@@ -151,6 +151,7 @@ table.ls{width:100%;border-collapse:collapse;font-size:14px}
 </section>
 
 <style>
+.pbar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin:6px 0 4px}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5C358C,#28BAD9,#BDD142);transition:width .2s}
 .gen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
 @media(max-width:860px){.gen{grid-template-columns:minmax(0,1fr)}}
 .box{background:var(--soft);border-radius:14px;padding:18px}
@@ -171,7 +172,8 @@ textarea{width:100%;min-height:120px;font-size:13px}
 <label class="ck"><input type="checkbox" id="gPrev" checked>Priorizar os níveis que cada professor deu no semestre anterior (sem repetir a mesma turma)</label>
 <label class="ck"><input type="checkbox" id="gComp" checked>Condensar as aulas de cada professor, com pouco ou nenhum intervalo vago entre elas no mesmo dia</label>
 <label class="ck"><input type="checkbox" id="gSame" checked>Priorizar turmas iguais (mesmo programa e nível) para o mesmo professor, para reduzir o número de planejamentos</label>
-<p class="note">A geração procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. Com “condensar” marcado, também procura deixar as aulas de cada professor seguidas no mesmo dia, reduzindo as janelas (horas vagas entre uma aula e outra). A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Professores com perfil Kids recebem primeiro as turmas Kids e Little Kids. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
+<p class="note">A geração testa milhares de combinações: monta várias grades de partida diferentes e depois experimenta trocar e mover turmas entre os professores, aceitando pioras temporárias no começo para escapar de soluções ruins, e guarda a melhor grade encontrada. Ela procura a distribuição com menos planejamentos diferentes por professor (VIPs não contam) e, quando há semestre anterior, dá preferência aos níveis que cada professor já deu. Com “condensar” marcado, também procura deixar as aulas de cada professor seguidas no mesmo dia, reduzindo as janelas (horas vagas entre uma aula e outra). A mesma turma nunca fica com o professor do semestre anterior. Sempre respeitado: programa que o professor ministra, unidades em que trabalha, disponibilidade, sem choque de horário e com tempo de deslocamento entre unidades. Professores com perfil Kids recebem primeiro as turmas Kids e Little Kids. Turmas marcadas como fixas (VIPs, por exemplo) e exceções aprovadas manualmente (⚠) nunca mudam de professor. Aulas on-line não exigem deslocamento.</p>
+<label>Tempo de busca<select id="gTime"><option value="4">Rápido (4 s)</option><option value="10" selected>Normal (10 s)</option><option value="25">Profundo (25 s)</option><option value="60">Máximo (1 min)</option></select></label>
 <button class="btn" id="gRun">Gerar grade</button>
 </div>
 <div class="box res" id="gRes"><h2>Resultado</h2><p class="note">Clique em “Gerar grade” para ver a proposta antes de aplicar.</p></div>
@@ -611,8 +613,9 @@ function janelas(map){ // minutos vagos entre aulas do mesmo professor no mesmo 
 function curMap(){const m={};for(const c of Object.values(C))if(P[c.professor])(m[c.professor]=m[c.professor]||[]).push(c);return m}
 const hrs=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h+'h'+(r?String(r).padStart(2,'0'):'')};
 function curPlanos(){const m={};for(const c of Object.values(C))if(P[c.professor])(m[c.professor]=m[c.professor]||[]).push(c);return planos(m)}
-function generate(){
+async function generate(){
   const keep=$('#gKeep').checked,same=$('#gSame').checked,comp=$('#gComp').checked;
+  const budget=(+$('#gTime').value||8)*1000;
   const all=Object.entries(C);const tids=Object.keys(P);
   const fixed=all.filter(([,c])=>P[c.professor]&&(c.fixo||c.excecao||keep));
   const pool=all.filter(([,c])=>!(P[c.professor]&&(c.fixo||c.excecao||keep)));
@@ -622,45 +625,76 @@ function generate(){
   const lvl=(t,c)=>usePrev&&c.programa!=='VIP'&&pp[t]&&pp[t].has(c.programa);
   const matches=L=>{let n=0;for(const[t,cs]of Object.entries(L))for(const c of cs)if(lvl(t,c))n++;return n};
   const isK=c=>/^(Little Kids|Kids)\b/.test(c.programa||'');
-  const kidsM=L=>{let n=0;for(const[t,cs]of Object.entries(L))if(P[t]&&P[t].kids)for(const c of cs)if(isK(c))n++;return n};
-  const cost=L=>planos(L)*4-matches(L)-kidsM(L)*3+(comp?janelas(L)/60*3:0);
   const build=asg=>{const L={};for(const t of tids)L[t]=[];for(const[,c]of fixed)L[c.professor].push(c);for(const[id,c]of pool)if(asg[id])L[asg[id]].push(c);return L};
-  const hasK=tids.some(t=>P[t].kids);let best=null;
-  for(let it=0;it<250;it++){
-    const load={};for(const t of tids)load[t]=[];for(const[,c]of fixed)load[c.professor].push(c);
-    // mais restritas primeiro; turmas do mesmo programa ficam juntas na fila
-    const rp={};for(const[id,c]of pool)rp[c.programa]=rp[c.programa]??Math.random();
-    const order=pool.map(x=>[x,Math.min(elig[x[0]].length,6)+rp[x[1].programa]*(same?0.99:3)+Math.random()*0.01]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
-    const asg={};let sc=0;
-    for(const[id,c]of order){let bt=null,bs=-1e9;
-      for(const t of elig[id]){const L=load[t];if(L.length>=tmax(P[t]))continue;if(L.some(o=>pair(o,c,cfg.gap)))continue;
-        let s=-L.length*0.4+Math.random()*0.6;
-        if(same&&c.programa!=='VIP'){if(L.some(o=>o.programa===c.programa))s+=10;else if(L.some(o=>fam(o.programa)===fam(c.programa)))s+=1}
-        if(lvl(t,c))s+=6;
-        if(P[t].kids){if(isK(c))s+=12;else s-=2}
-        if(comp){const cs=mm(c.inicio),ce=mm(c.fim);for(const d of c.dias||[]){const D=L.filter(o=>(o.dias||[]).includes(d));if(!D.length){s-=0.5;continue}
-          let gb=1e9,ga=1e9;for(const o of D){const os=mm(o.inicio),oe=mm(o.fim);if(oe<=cs)gb=Math.min(gb,cs-oe);if(os>=ce)ga=Math.min(ga,os-ce)}
-          const g=Math.min(gb,ga);s+=g<=30?5:g<JMAX?-g/60:0}}
-        if(L.some(o=>o.unidade===c.unidade&&o.dias.some(d=>c.dias.includes(d))))s+=1;if(t===c.professor)s+=1.5;
-        if(s>bs){bs=s;bt=t}}
-      if(bt){asg[id]=bt;load[bt].push(c);sc+=bs}}
-    const n=Object.keys(asg).length,pl=planos(load),co=cost(load);
-    if(!best||n>best.n||(n===best.n&&(same||usePrev||comp||hasK?co<best.co||(co===best.co&&sc>best.sc):sc>best.sc)))best={asg,n,sc,pl,co};
-  }
-  // melhoria local: trocas e mudanças que reduzem o número de planejamentos
-  if(same||usePrev||comp||hasK){const asg=best.asg;const ids=pool.map(x=>x[0]).filter(id=>asg[id]);
-    const ok=(t,c,L,skip)=>!staticIssue(P[t],c,t)&&L.filter(o=>o!==skip).every(o=>!pair(o,c,cfg.gap));
-    let L=build(asg),cur=cost(L),moved=true,guard=0;
-    while(moved&&guard++<12){moved=false;
-      for(const a of ids){const ca=C[a],ta=asg[a];
-        for(const t of tids){if(t===ta)continue;if(L[t].length>=tmax(P[t]))continue;if(!ok(t,ca,L[t]))continue;
-          asg[a]=t;const L2=build(asg),p2=cost(L2);if(p2<cur){L=L2;cur=p2;moved=true;break}asg[a]=ta}
-        if(asg[a]!==ta)continue;
-        for(const b of ids){const tb=asg[b];if(tb===ta||C[b].programa===ca.programa)continue;const cb=C[b];
-          if(!ok(tb,ca,L[tb],cb)||!ok(ta,cb,L[ta],ca))continue;
-          asg[a]=tb;asg[b]=ta;const L2=build(asg);if(L2[ta].some((x,i)=>L2[ta].some((y,j)=>i<j&&pair(x,y,cfg.gap)))||L2[tb].some((x,i)=>L2[tb].some((y,j)=>i<j&&pair(x,y,cfg.gap)))){asg[a]=ta;asg[b]=tb;continue}
-          const p2=cost(L2);if(p2<cur){L=L2;cur=p2;moved=true;break}asg[a]=ta;asg[b]=tb}}}
-    best.pl=planos(L)}
+  // ---- modelo numérico para testar muitas combinações rapidamente ----
+  const TI={};tids.forEach((t,k)=>TI[t]=k);const NT=tids.length;
+  const cl=[...pool.map(([id,c])=>({id,c,f:0})),...fixed.map(([id,c])=>({id,c,f:1}))];const NP=pool.length,N=cl.length;
+  for(const o of cl){const c=o.c;o.s=mm(c.inicio);o.e=mm(c.fim);o.d=c.dias||[];o.vip=c.programa==='VIP';o.k=isK(c);o.p=c.programa;o.orig=P[c.professor]?TI[c.professor]:-1}
+  const conf=new Uint8Array(N*N);for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(pair(cl[i].c,cl[j].c,cfg.gap)){conf[i*N+j]=1;conf[j*N+i]=1}
+  const EL=cl.map((o,i)=>i<NP?elig[o.id].map(t=>TI[t]):[]);
+  const MX=tids.map(t=>tmax(P[t])),KD=tids.map(t=>!!P[t].kids);
+  const LV=cl.map(o=>tids.map(t=>lvl(t,o.c)?1:0));
+  const WP=same?4:0.4,WJ=comp?3/60:0,WU=100;
+  const tcost=(t,H)=>{const pr=new Set();let v=0;
+    for(const i of H){const o=cl[i];if(!o.vip)pr.add(o.p);v-=LV[i][t];if(KD[t]){if(o.k)v-=3;else v+=0.6}if(i<NP&&o.orig!==t)v+=0.15}
+    v+=pr.size*WP;
+    if(WJ&&H.length>1)for(const d of DIAS){let s=[];for(const i of H)if(cl[i].d.includes(d))s.push(i);if(s.length<2)continue;s.sort((x,y)=>cl[x].s-cl[y].s);
+      for(let k=1;k<s.length;k++){const g=cl[s[k]].s-cl[s[k-1]].e;if(g>0&&g<JMAX)v+=g*WJ}}
+    return v};
+  const fits=(i,t,H,skip)=>{if(H.length-(skip!=null&&H.includes(skip)?1:0)>=MX[t])return false;for(const j of H)if(j!==skip&&conf[i*N+j])return false;return true};
+  // estado
+  const mk=()=>{const H=tids.map(()=>[]);for(let i=NP;i<N;i++)H[TI[cl[i].c.professor]].push(i);return{A:new Int32Array(NP).fill(-1),H}};
+  const total=S=>{let v=0;for(let t=0;t<NT;t++)v+=tcost(t,S.H[t]);for(let i=0;i<NP;i++)if(S.A[i]<0)v+=WU;return v};
+  const clone=S=>({A:S.A.slice(),H:S.H.map(h=>h.slice())});
+  // construção gulosa com aleatoriedade (ponto de partida)
+  const greedy=()=>{const S=mk();const rp={};for(const o of cl)rp[o.p]=rp[o.p]??Math.random();
+    const ord=[...Array(NP).keys()].sort((x,y)=>(Math.min(EL[x].length,6)+rp[cl[x].p]*0.99+Math.random()*0.5)-(Math.min(EL[y].length,6)+rp[cl[y].p]*0.99+Math.random()*0.5));
+    for(const i of ord){let bt=-1,bs=1e9;for(const t of EL[i]){const H=S.H[t];if(!fits(i,t,H))continue;const d=tcost(t,[...H,i])-tcost(t,H)+Math.random()*0.8;if(d<bs){bs=d;bt=t}}
+      if(bt>=0){S.A[i]=bt;S.H[bt].push(i)}}return S};
+  const rm=(H,i)=>{const k=H.indexOf(i);if(k>=0)H.splice(k,1)};
+  // ---- interface de progresso ----
+  $('#gRun').disabled=true;
+  $('#gRes').innerHTML=`<h2>Resultado</h2><p class="note" id="gProg">Testando possibilidades…</p><div class="pbar"><i id="gBar"></i></div>`;
+  const t0=performance.now();let tested=0,cur,cv,best,bv,runs=0;
+  const tick=()=>new Promise(r=>setTimeout(r,0));
+  // várias partidas diferentes; em cada uma, recozimento simulado (aceita pioras no início para escapar de soluções ruins)
+  for(let g=0;g<40;g++){const S=greedy();const v=total(S);tested++;if(!best||v<bv){best=clone(S);bv=v}}
+  cur=clone(best);cv=bv;
+  const runLen=Math.max(1500,budget/5);let rs=performance.now(),T0=3;
+  while(NP&&performance.now()-t0<budget){
+    const sliceEnd=performance.now()+35;
+    while(performance.now()<sliceEnd){
+      const frac=Math.min(1,(performance.now()-rs)/runLen),T=T0*Math.pow(0.01,frac);
+      for(let rep=0;rep<40;rep++){
+        const i=(Math.random()*NP)|0;const el=EL[i];if(!el.length)continue;const ta=cur.A[i];
+        if(Math.random()<0.62){ // mover a turma para outro professor (pode tirar uma turma que esteja no caminho)
+          const t=el[(Math.random()*el.length)|0];if(t===ta)continue;const H=cur.H[t];
+          let ej=-1;const cf=H.filter(j=>conf[i*N+j]);
+          if(cf.length>1||(cf.length===1&&cf[0]>=NP))continue;
+          if(cf.length===1)ej=cf[0];else if(H.length>=MX[t]){const ps=H.filter(j=>j<NP);if(!ps.length)continue;ej=ps[(Math.random()*ps.length)|0]}
+          const oldT=tcost(t,H),oldA=ta>=0?tcost(ta,cur.H[ta]):0;
+          const nH=H.filter(j=>j!==ej);nH.push(i);const nA=ta>=0?cur.H[ta].filter(j=>j!==i):null;
+          // tenta recolocar a turma retirada no melhor lugar possível
+          let ejT=-1,dEj=0;if(ej>=0){let bs=1e9;for(const u of EL[ej]){if(u===t)continue;const HU=u===ta?nA:cur.H[u];if(!fits(ej,u,HU))continue;const d=tcost(u,[...HU,ej])-tcost(u,HU);if(d<bs){bs=d;ejT=u}}dEj=ejT>=0?bs:WU}
+          tested++;let delta=tcost(t,nH)-oldT+(ta>=0?tcost(ta,nA)-oldA:-WU)+dEj;
+          if(ejT>=0&&ejT===ta){delta=tcost(t,nH)-oldT+tcost(ta,[...nA,ej])-oldA}
+          if(delta<=0||Math.random()<Math.exp(-delta/T)){cur.H[t]=nH;if(ta>=0)cur.H[ta]=nA;cur.A[i]=t;
+            if(ej>=0){if(ejT>=0){cur.H[ejT].push(ej);cur.A[ej]=ejT}else cur.A[ej]=-1}cv+=delta}
+        }else{ // trocar os professores de duas turmas
+          const j=(Math.random()*NP)|0;const tb=cur.A[j];if(ta<0||tb<0||ta===tb||cl[i].p===cl[j].p)continue;
+          if(!EL[i].includes(tb)||!EL[j].includes(ta))continue;
+          const Ha=cur.H[ta],Hb=cur.H[tb];if(!fits(i,tb,Hb,j)||!fits(j,ta,Ha,i))continue;
+          const nA=Ha.filter(x=>x!==i);nA.push(j);const nB=Hb.filter(x=>x!==j);nB.push(i);
+          tested++;const delta=tcost(ta,nA)+tcost(tb,nB)-tcost(ta,Ha)-tcost(tb,Hb);
+          if(delta<=0||Math.random()<Math.exp(-delta/T)){cur.H[ta]=nA;cur.H[tb]=nB;cur.A[i]=tb;cur.A[j]=ta;cv+=delta}}
+        if(cv<bv-1e-9){bv=cv;best=clone(cur)}}
+      if(performance.now()-rs>runLen){runs++;rs=performance.now();cur=Math.random()<0.5?clone(best):greedy();cv=total(cur)}}
+    const p=Math.min(1,(performance.now()-t0)/budget);
+    const pg=$('#gProg');if(!pg)return;pg.textContent=`Testando possibilidades… ${tested.toLocaleString('pt-BR')} combinações avaliadas`;$('#gBar').style.width=(p*100)+'%';
+    await tick()}
+  $('#gRun').disabled=false;
+  bv=total(best);const asgB={};for(let i=0;i<NP;i++)if(best.A[i]>=0)asgB[cl[i].id]=tids[best.A[i]];
+  best={asg:asgB,n:Object.keys(asgB).length,pl:planos(build(asgB)),tested,secs:((performance.now()-t0)/1000).toFixed(1),runs:runs+1};
   const jAfter=janelas(build(best.asg));
   const miss=pool.filter(([id])=>!best.asg[id]).map(([id,c])=>{let r;
     if(!tids.some(t=>(P[t].programas||[]).includes(c.programa)))r='ninguém ministra '+c.programa;
@@ -673,7 +707,7 @@ function generate(){
   proposal={changes,drop};
   const fin=build(best.asg);const nm=matches(fin);
   const perT=Object.entries(fin).filter(([,L])=>L.length).map(([t,L])=>{const g={};for(const c of L)if(c.programa!=='VIP')g[c.programa]=(g[c.programa]||0)+1;return[t,L.length,g]}).sort((a,b)=>P[a[0]].nome.localeCompare(P[b[0]].nome));
-  $('#gRes').innerHTML=`<h2>Resultado</h2><div class="kpis"><div class="kpi"><b>${fixed.length+best.n}/${all.length}</b><span>turmas com professor</span></div><div class="kpi"><b>${before} → ${best.pl}</b><span>planejamentos diferentes</span></div>${comp?`<div class="kpi"><b>${hrs(jBefore)} → ${hrs(jAfter)}</b><span>janelas entre aulas (soma da semana)</span></div>`:''}${usePrev?`<div class="kpi"><b>${nm}</b><span>turmas em níveis que o professor já deu em ${esc(prevSem().nome)}</span></div>`:''}<div class="kpi"><b>${changes.length}</b><span>mudanças</span></div><div class="kpi"><b>${miss.length}</b><span>sem professor</span></div></div>
+  $('#gRes').innerHTML=`<h2>Resultado</h2><p class="note">${best.tested.toLocaleString('pt-BR')} combinações testadas em ${best.secs} s (${best.runs} rodadas de busca). Esta é a melhor encontrada.</p><div class="kpis"><div class="kpi"><b>${fixed.length+best.n}/${all.length}</b><span>turmas com professor</span></div><div class="kpi"><b>${before} → ${best.pl}</b><span>planejamentos diferentes</span></div>${comp?`<div class="kpi"><b>${hrs(jBefore)} → ${hrs(jAfter)}</b><span>janelas entre aulas (soma da semana)</span></div>`:''}${usePrev?`<div class="kpi"><b>${nm}</b><span>turmas em níveis que o professor já deu em ${esc(prevSem().nome)}</span></div>`:''}<div class="kpi"><b>${changes.length}</b><span>mudanças</span></div><div class="kpi"><b>${miss.length}</b><span>sem professor</span></div></div>
   ${changes.length||drop.length?`<button class="btn" id="gApply">Aplicar esta grade</button>`:'<p class="note">Nada a mudar.</p>'}
   ${keep&&same?'<p class="note">Com “manter as atribuições atuais” marcado, só as turmas sem professor são distribuídas. Desmarque para reorganizar a grade toda e agrupar mais turmas iguais.</p>':''}
   <h3>Planejamentos por professor</h3><table class="ls"><tbody>${perT.map(([t,n,g])=>`<tr><td><b>${esc(P[t].nome)}</b><br><span class="note">${n} turmas · ${Object.keys(g).length} planejamentos</span></td><td>${Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([p,k])=>`<span class="tag">${esc(p)} ×${k}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>
@@ -687,7 +721,7 @@ async function applyProp(){if(!proposal)return;const{changes,drop}=proposal;prop
   for(const[id]of drop)items.push({path:colPath('turmas')+'/'+id,data:{...C[id],professor:null}});
   await putBatch(items);
   toast('Grade aplicada: '+changes.length+' mudança(s).');location.hash='#grade'}
-$('#gRun').onclick=()=>{if(!ready)return toast('Aguarde os dados carregarem.');generate()};
+$('#gRun').onclick=()=>{if(!ready)return toast('Aguarde os dados carregarem.');if($('#gRun').disabled)return;generate().catch(e=>{$('#gRun').disabled=false;toast('Erro na geração: '+e.message)})};
 
 $('#imGo').onclick=async e=>{const pv=prevSem();if(!pv)return toast('Não há semestre anterior a '+semObj().nome+'.');
   const over=$('#imOver').checked,add=$('#imAdd').checked;const OP=grab(colPath('professores',pv)+'/');
